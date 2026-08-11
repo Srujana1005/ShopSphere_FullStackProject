@@ -9,5 +9,5 @@ public class ShopSphereBackendApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(ShopSphereBackendApplication.class, args);
 	}
-
+	
 }
