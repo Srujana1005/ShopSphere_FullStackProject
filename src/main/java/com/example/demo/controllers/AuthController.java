@@ -39,47 +39,63 @@ public class AuthController {
 
         try {
 
-            Users user = authService.authenticate(
-                    loginRequest.getUsername(),
-                    loginRequest.getPassword()
-            );
+            Users user =
+                    authService.authenticate(
+                            loginRequest.getUsername(),
+                            loginRequest.getPassword()
+                    );
 
-            String token = authService.generateToken(user);
+            String token =
+                    authService.generateToken(user);
 
-            Cookie cookie = new Cookie("authToken", token);
+            Cookie cookie =
+                    new Cookie(
+                            "authToken",
+                            token
+                    );
 
             cookie.setHttpOnly(true);
-            cookie.setSecure(false); // Set true when using HTTPS
+
+            cookie.setSecure(false);
+
             cookie.setPath("/");
-            cookie.setMaxAge(3600); // 1 hour
-            cookie.setDomain("localhost");
+
+            cookie.setMaxAge(3600);
 
             response.addCookie(cookie);
 
-            // Optional but useful
-            response.addHeader(
-                    "Set-Cookie",
-                    String.format(
-                            "authToken=%s; HttpOnly; Path=/; Max-Age=3600; SameSite=None",
-                            token
-                    )
+            Map<String, Object> responseBody =
+                    new HashMap<>();
+
+            responseBody.put(
+                    "message",
+                    "Login successful"
             );
 
-            Map<String, Object> responseBody = new HashMap<>();
+            responseBody.put(
+                    "role",
+                    user.getRole().name()
+            );
 
-            responseBody.put("message", "Login successful");
-            responseBody.put("role", user.getRole().name());
-            responseBody.put("username", user.getUsername());
+            responseBody.put(
+                    "username",
+                    user.getUsername()
+            );
 
-            return ResponseEntity.ok(responseBody);
+            return ResponseEntity.ok(
+                    responseBody
+            );
 
         } catch (RuntimeException e) {
 
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of(
-                            "error", e.getMessage()
-                    ));
+                    .body(
+                            Map.of(
+                                    "error",
+                                    e.getMessage()
+                            )
+                    );
         }
     }
 }

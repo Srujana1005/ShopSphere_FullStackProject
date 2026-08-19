@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -117,4 +118,40 @@ public class AuthService {
 
         jwtTokenRepository.save(jwtToken);
     }
+
+    public boolean validateToken(String token) {
+        try {
+            System.err.println("VALIDATING TOKEN...");
+
+            // Parse and validate the token
+            Jwts.parserBuilder()
+                .setSigningKey(SIGNING_KEY)
+                .build()
+                .parseClaimsJws(token);
+
+            // Check if the token exists in the database and is not expired
+            Optional<JWTToken> jwtToken = jwtTokenRepository.findByToken(token);
+
+            if (jwtToken.isPresent()) {
+                System.err.println("Token Expiry: " + jwtToken.get().getExpires_at());
+                System.err.println("Current Time: " + LocalDateTime.now());
+                return jwtToken.get().getExpires_at().isAfter(LocalDateTime.now());
+            }
+
+            return false;
+        } catch (Exception e) {
+            System.err.println("Token validation failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public String extractUsername(String token) {
+        return Jwts.parserBuilder()
+            .setSigningKey(SIGNING_KEY)
+            .build()
+            .parseClaimsJws(token)
+            .getBody()
+            .getSubject();
+	
+	}
 }
