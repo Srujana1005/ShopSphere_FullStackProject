@@ -1,5 +1,6 @@
 package com.example.demo.services;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -104,6 +105,10 @@ public class CartService {
                         "Product not found"));
 
         cartRepository.deleteCartItem(userId, productId);
+    }
+    
+    public List<CartItem> getCartItems(int userId) {
+        return cartRepository.findByUserId(userId);
     }
 
 

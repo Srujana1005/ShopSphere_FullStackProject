@@ -1,5 +1,6 @@
 package com.example.demo.controllers;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.demo.entity.CartItem;
 import com.example.demo.entity.Users;
 import com.example.demo.repository.userRepository;
 import com.example.demo.services.CartService;
@@ -117,5 +119,18 @@ public class CartController {
         cartService.deleteCartItem(user.getUser_id(), productId);
 
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
+    @GetMapping("/items")
+    public ResponseEntity<List<CartItem>> getCartItems(
+            @RequestParam String username) {
+
+        Users user = userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        new RuntimeException("User not found with username: " + username));
+
+        List<CartItem> cartItems =
+                cartService.getCartItems(user.getUser_id());
+
+        return ResponseEntity.ok(cartItems);
     }
 }
