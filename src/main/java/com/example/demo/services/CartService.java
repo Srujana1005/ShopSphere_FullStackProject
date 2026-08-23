@@ -1,6 +1,5 @@
 package com.example.demo.services;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,11 +57,55 @@ public class CartService {
             cartRepository.save(newItem);
         }
     }
+    
 
 
-    // GET CART
-    public List<CartItem> getCart(int userId) {
-
-        return cartRepository.findByUserId(userId);
+    public int getCartItemCount(int userId) {
+        return cartRepository.getTotalCount(userId);
     }
+    
+    public void updateCartItemQuantity(
+            int userId, int productId, int quantity) {
+
+        Users user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "User not found"));
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Product not found"));
+
+        // Fetch cart item for this userId and productId
+        Optional<CartItem> existingItem =
+                cartRepository.findByUserAndProduct(userId, productId);
+
+        if (existingItem.isPresent()) {
+
+            CartItem cartItem = existingItem.get();
+
+            if (quantity == 0) {
+                deleteCartItem(userId, productId);
+            } else {
+                cartItem.setQuantity(quantity);
+                cartRepository.save(cartItem);
+            }
+        }
+    }
+    
+    
+    public void deleteCartItem(int userId, int productId) {
+
+        Users user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "User not found"));
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Product not found"));
+
+        cartRepository.deleteCartItem(userId, productId);
+    }
+
+
+   
 }
