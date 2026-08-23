@@ -31,9 +31,7 @@ public class AuthenticationFilter implements Filter {
     private final AuthService authService;
     private final userRepository userRepository;
 
-    private static final String ALLOWED_ORIGIN =
-            "http://localhost:5174";
-
+    // These endpoints do not require authentication
     private static final String[] UNAUTHENTICATED_PATHS = {
             "/api/users/register",
             "/api/auth/login"
@@ -57,7 +55,12 @@ public class AuthenticationFilter implements Filter {
             throws IOException, ServletException {
 
         try {
-            executeFilterLogic(request, response, chain);
+
+            executeFilterLogic(
+                    request,
+                    response,
+                    chain
+            );
 
         } catch (Exception e) {
 
@@ -89,55 +92,70 @@ public class AuthenticationFilter implements Filter {
         String requestURI =
                 httpRequest.getRequestURI();
 
-        logger.info("Request URI: {}", requestURI);
+        logger.info(
+                "Request URI: {}",
+                requestURI
+        );
 
-        // ------------------------------------------------
-        // 1. CORS headers
-        // ------------------------------------------------
+        // ==========================================
+        // 1. HANDLE OPTIONS / CORS PREFLIGHT
+        // ==========================================
 
-        setCORSHeaders(httpResponse);
+        if (httpRequest.getMethod()
+                .equalsIgnoreCase("OPTIONS")) {
 
-        // ------------------------------------------------
-        // 2. OPTIONS request
-        // ------------------------------------------------
+            chain.doFilter(
+                    request,
+                    response
+            );
 
-        if (httpRequest.getMethod().equalsIgnoreCase("OPTIONS")) {
-
-            httpResponse.setStatus(HttpServletResponse.SC_OK);
             return;
         }
 
-        // ------------------------------------------------
-        // 3. Allow login and registration
-        // ------------------------------------------------
+        // ==========================================
+        // 2. ALLOW LOGIN AND REGISTRATION
+        // ==========================================
 
-        if (Arrays.asList(UNAUTHENTICATED_PATHS)
-                .contains(requestURI)) {
+        if (Arrays.asList(
+                UNAUTHENTICATED_PATHS
+        ).contains(requestURI)) {
 
-            chain.doFilter(request, response);
+            chain.doFilter(
+                    request,
+                    response
+            );
+
             return;
         }
 
-        // ------------------------------------------------
-        // 4. Do NOT authenticate /error
-        // ------------------------------------------------
+        // ==========================================
+        // 3. DO NOT AUTHENTICATE /error
+        // ==========================================
 
         if (requestURI.equals("/error")) {
 
-            chain.doFilter(request, response);
+            chain.doFilter(
+                    request,
+                    response
+            );
+
             return;
         }
 
-        // ------------------------------------------------
-        // 5. Get JWT token from cookie
-        // ------------------------------------------------
+        // ==========================================
+        // 4. GET JWT TOKEN FROM COOKIE
+        // ==========================================
 
         String token =
-                getAuthTokenFromCookies(httpRequest);
+                getAuthTokenFromCookies(
+                        httpRequest
+                );
 
         if (token == null) {
 
-            logger.warn("No authToken cookie found");
+            logger.warn(
+                    "No authToken cookie found"
+            );
 
             sendErrorResponse(
                     httpResponse,
@@ -150,16 +168,18 @@ public class AuthenticationFilter implements Filter {
 
         System.out.println("TOKEN FOUND");
 
-        // ------------------------------------------------
-        // 6. Validate JWT token
-        // ------------------------------------------------
+        // ==========================================
+        // 5. VALIDATE JWT TOKEN
+        // ==========================================
 
         boolean validToken =
                 authService.validateToken(token);
 
         if (!validToken) {
 
-            logger.warn("Invalid JWT token");
+            logger.warn(
+                    "Invalid JWT token"
+            );
 
             sendErrorResponse(
                     httpResponse,
@@ -172,18 +192,20 @@ public class AuthenticationFilter implements Filter {
 
         System.out.println("TOKEN VALID");
 
-        // ------------------------------------------------
-        // 7. Extract username
-        // ------------------------------------------------
+        // ==========================================
+        // 6. EXTRACT USERNAME
+        // ==========================================
 
         String username =
                 authService.extractUsername(token);
 
-        System.out.println("USERNAME: " + username);
+        System.out.println(
+                "USERNAME: " + username
+        );
 
-        // ------------------------------------------------
-        // 8. Find user
-        // ------------------------------------------------
+        // ==========================================
+        // 7. FIND USER
+        // ==========================================
 
         Optional<Users> userOptional =
                 userRepository.findByUsername(username);
@@ -199,9 +221,9 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        // ------------------------------------------------
-        // 9. Get authenticated user
-        // ------------------------------------------------
+        // ==========================================
+        // 8. GET AUTHENTICATED USER
+        // ==========================================
 
         Users authenticatedUser =
                 userOptional.get();
@@ -215,9 +237,9 @@ public class AuthenticationFilter implements Filter {
                 role
         );
 
-        // ------------------------------------------------
-        // 10. Admin authorization
-        // ------------------------------------------------
+        // ==========================================
+        // 9. ADMIN AUTHORIZATION
+        // ==========================================
 
         if (requestURI.startsWith("/admin/")
                 && role != Role.ADMIN) {
@@ -231,9 +253,9 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        // ------------------------------------------------
-        // 11. Customer authorization
-        // ------------------------------------------------
+        // ==========================================
+        // 10. CUSTOMER AUTHORIZATION
+        // ==========================================
 
         if (requestURI.startsWith("/api/")
                 && role != Role.CUSTOMER) {
@@ -247,9 +269,9 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        // ------------------------------------------------
-        // 12. Attach user to request
-        // ------------------------------------------------
+        // ==========================================
+        // 11. ATTACH USER TO REQUEST
+        // ==========================================
 
         httpRequest.setAttribute(
                 "authenticatedUser",
@@ -260,16 +282,19 @@ public class AuthenticationFilter implements Filter {
                 "========== AUTHENTICATION PASSED =========="
         );
 
-        // ------------------------------------------------
-        // 13. Continue to controller
-        // ------------------------------------------------
+        // ==========================================
+        // 12. CONTINUE TO CONTROLLER
+        // ==========================================
 
-        chain.doFilter(request, response);
+        chain.doFilter(
+                request,
+                response
+        );
     }
 
-    // ------------------------------------------------
-    // Get token from cookie
-    // ------------------------------------------------
+    // ==============================================
+    // GET JWT TOKEN FROM COOKIE
+    // ==============================================
 
     private String getAuthTokenFromCookies(
             HttpServletRequest request) {
@@ -283,7 +308,10 @@ public class AuthenticationFilter implements Filter {
 
                     .filter(cookie ->
                             "authToken"
-                                    .equals(cookie.getName()))
+                                    .equals(
+                                            cookie.getName()
+                                    )
+                    )
 
                     .map(Cookie::getValue)
 
@@ -295,37 +323,9 @@ public class AuthenticationFilter implements Filter {
         return null;
     }
 
-    // ------------------------------------------------
-    // CORS
-    // ------------------------------------------------
-
-    private void setCORSHeaders(
-            HttpServletResponse response) {
-
-        response.setHeader(
-                "Access-Control-Allow-Origin",
-                ALLOWED_ORIGIN
-        );
-
-        response.setHeader(
-                "Access-Control-Allow-Methods",
-                "GET, POST, PUT, DELETE, OPTIONS"
-        );
-
-        response.setHeader(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Authorization"
-        );
-
-        response.setHeader(
-                "Access-Control-Allow-Credentials",
-                "true"
-        );
-    }
-
-    // ------------------------------------------------
-    // Error response
-    // ------------------------------------------------
+    // ==============================================
+    // ERROR RESPONSE
+    // ==============================================
 
     private void sendErrorResponse(
             HttpServletResponse response,
@@ -340,7 +340,9 @@ public class AuthenticationFilter implements Filter {
         );
 
         response.getWriter().write(
-                "{\"error\":\"" + message + "\"}"
+                "{\"error\":\""
+                        + message
+                        + "\"}"
         );
     }
 }
