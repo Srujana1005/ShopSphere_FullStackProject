@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.example.demo.entity.Role;
 import com.example.demo.entity.Users;
 import com.example.demo.repository.userRepository;
 
@@ -31,6 +32,9 @@ public class userService {
         }
 
         user.setPassword(passEncoder.encode(user.getPassword()));
+
+        // Every newly registered user is a CUSTOMER
+        user.setRole(Role.CUSTOMER);
 
         return userRepo.save(user);
     }

@@ -154,4 +154,12 @@ public class AuthService {
             .getSubject();
 	
 	}
+    public void logout(String token) {
+
+        Optional<JWTToken> jwtToken = jwtTokenRepository.findByToken(token);
+
+        if (jwtToken.isPresent()) {
+            jwtTokenRepository.delete(jwtToken.get());
+        }
+    }
 }

@@ -26,6 +26,7 @@ public interface CartRepository extends JpaRepository<CartItem, Integer> {
             @Param("productId") Integer productId
     );
 
+
     // Get all cart items of a user
     @Query("""
         SELECT c
@@ -36,6 +37,19 @@ public interface CartRepository extends JpaRepository<CartItem, Integer> {
             @Param("userId") Integer userId
     );
 
+
+    // Get cart items along with their Product details
+    @Query("""
+        SELECT c
+        FROM CartItem c
+        JOIN FETCH c.product
+        WHERE c.user.user_id = :userId
+    """)
+    List<CartItem> findCartItemsWithProductDetails(
+            @Param("userId") int userId
+    );
+
+
     // Get total quantity in user's cart
     @Query("""
         SELECT COALESCE(SUM(c.quantity), 0)
@@ -45,10 +59,23 @@ public interface CartRepository extends JpaRepository<CartItem, Integer> {
     int getTotalCount(
             @Param("userId") Integer userId
     );
-    
-    @Query("UPDATE CartItem c SET c.quantity = :quantity WHERE c.id = :cartItemId")
-    void updateCartItemQuantity(int cartItemId, int quantity);
-    
+
+
+    // Update cart item quantity
+    @Modifying
+    @Transactional
+    @Query("""
+        UPDATE CartItem c
+        SET c.quantity = :quantity
+        WHERE c.id = :cartItemId
+    """)
+    void updateCartItemQuantity(
+            @Param("cartItemId") int cartItemId,
+            @Param("quantity") int quantity
+    );
+
+
+    // Delete a specific product from user's cart
     @Modifying
     @Transactional
     @Query("""
@@ -58,5 +85,18 @@ public interface CartRepository extends JpaRepository<CartItem, Integer> {
     """)
     void deleteCartItem(
             @Param("userId") int userId,
-            @Param("productId") int productId);
+            @Param("productId") int productId
+    );
+
+
+    // Delete all cart items after successful payment
+    @Modifying
+    @Transactional
+    @Query("""
+        DELETE FROM CartItem c
+        WHERE c.user.user_id = :userId
+    """)
+    void deleteAllCartItemsByUserId(
+            @Param("userId") int userId
+    );
 }

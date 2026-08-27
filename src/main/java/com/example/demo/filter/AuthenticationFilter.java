@@ -237,38 +237,40 @@ public class AuthenticationFilter implements Filter {
                 role
         );
 
-        // ==========================================
-        // 9. ADMIN AUTHORIZATION
-        // ==========================================
+       
+     // ==========================================
+     // 9. ADMIN AUTHORIZATION
+     // ==========================================
 
-        if (requestURI.startsWith("/admin/")
-                && role != Role.ADMIN) {
+     if (requestURI.startsWith("/admin/")
+             && role != Role.ADMIN) {
 
-            sendErrorResponse(
-                    httpResponse,
-                    HttpServletResponse.SC_FORBIDDEN,
-                    "Forbidden: Admin access required"
-            );
+         sendErrorResponse(
+                 httpResponse,
+                 HttpServletResponse.SC_FORBIDDEN,
+                 "Forbidden: Admin access required"
+         );
 
-            return;
-        }
+         return;
+     }
 
-        // ==========================================
-        // 10. CUSTOMER AUTHORIZATION
-        // ==========================================
+     // ==========================================
+     // 10. CUSTOMER / NORMAL API AUTHORIZATION
+     // ==========================================
 
-        if (requestURI.startsWith("/api/")
-                && role != Role.CUSTOMER) {
+     // Allow both CUSTOMER and ADMIN to access /api endpoints
+     if (requestURI.startsWith("/api/")
+             && role != Role.CUSTOMER
+             && role != Role.ADMIN) {
 
-            sendErrorResponse(
-                    httpResponse,
-                    HttpServletResponse.SC_FORBIDDEN,
-                    "Forbidden: Customer access required"
-            );
+         sendErrorResponse(
+                 httpResponse,
+                 HttpServletResponse.SC_FORBIDDEN,
+                 "Forbidden: Invalid user role"
+         );
 
-            return;
-        }
-
+         return;
+     }
         // ==========================================
         // 11. ATTACH USER TO REQUEST
         // ==========================================
