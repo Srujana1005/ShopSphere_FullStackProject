@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+
 import { registerUser } from "../services/authService";
+
+import "./Auth.css";
 
 function Signup() {
 
@@ -38,13 +41,18 @@ function Signup() {
                 "Registration successful! Please sign in."
             );
 
-            navigate("/login");
+            navigate("/login", {
+                replace: true
+            });
 
         } catch (error) {
 
             console.error(error);
 
-            setError(error.message);
+            setError(
+                error.message ||
+                "Registration failed. Please try again."
+            );
 
         } finally {
 
@@ -56,98 +64,142 @@ function Signup() {
 
     return (
 
-        <div className="auth-container">
+        <div className="auth-page">
 
-            <div className="auth-card">
+            <div className="auth-container">
 
-                <h1>ShopSphere</h1>
+                {/* LOGO */}
 
-                <h2>Create Account</h2>
-
-                <p className="auth-subtitle">
-                    Join ShopSphere today.
-                </p>
-
-
-                <form onSubmit={handleSignup}>
-
-                    <label>
-                        Username
-                    </label>
-
-                    <input
-                        type="text"
-                        placeholder="Choose a username"
-                        value={username}
-                        onChange={(e) =>
-                            setUsername(e.target.value)
-                        }
-                        required
-                    />
+                <Link
+                    to="/login"
+                    className="auth-logo"
+                >
+                    Shop<span>Sphere</span>
+                </Link>
 
 
-                    <label>
-                        Email
-                    </label>
+                {/* CARD */}
 
-                    <input
-                        type="email"
-                        placeholder="Enter your email"
-                        value={email}
-                        onChange={(e) =>
-                            setEmail(e.target.value)
-                        }
-                        required
-                    />
+                <div className="auth-card">
 
+                    <div className="auth-header">
 
-                    <label>
-                        Password
-                    </label>
+                        <p className="auth-small-title">
+                            JOIN SHOPSPHERE
+                        </p>
 
-                    <input
-                        type="password"
-                        placeholder="Create a password"
-                        value={password}
-                        onChange={(e) =>
-                            setPassword(e.target.value)
-                        }
-                        required
-                    />
+                        <h1>
+                            Create Account
+                        </h1>
+
+                        <p>
+                            Create your account and start
+                            shopping with ShopSphere.
+                        </p>
+
+                    </div>
 
 
                     {error && (
-                        <p className="error-message">
+                        <div className="auth-error">
                             {error}
-                        </p>
+                        </div>
                     )}
 
 
-                    <button
-                        type="submit"
-                        disabled={loading}
-                    >
+                    <form onSubmit={handleSignup}>
 
-                        {loading
-                            ? "Creating account..."
-                            : "Sign Up"
-                        }
+                        <div className="form-group">
 
-                    </button>
+                            <label>
+                                Username
+                            </label>
 
-                </form>
+                            <input
+                                type="text"
+                                placeholder="Choose a username"
+                                value={username}
+                                onChange={(e) =>
+                                    setUsername(e.target.value)
+                                }
+                                autoComplete="username"
+                                required
+                            />
+
+                        </div>
 
 
-                <p className="auth-footer">
+                        <div className="form-group">
 
-                    Already have an account?
+                            <label>
+                                Email
+                            </label>
 
-                    {" "}
+                            <input
+                                type="email"
+                                placeholder="Enter your email"
+                                value={email}
+                                onChange={(e) =>
+                                    setEmail(e.target.value)
+                                }
+                                autoComplete="email"
+                                required
+                            />
 
-                    <Link to="/login">
-                        Sign In
-                    </Link>
+                        </div>
 
+
+                        <div className="form-group">
+
+                            <label>
+                                Password
+                            </label>
+
+                            <input
+                                type="password"
+                                placeholder="Create a password"
+                                value={password}
+                                onChange={(e) =>
+                                    setPassword(e.target.value)
+                                }
+                                autoComplete="new-password"
+                                required
+                            />
+
+                        </div>
+
+
+                        <button
+                            type="submit"
+                            className="auth-submit"
+                            disabled={loading}
+                        >
+                            {loading
+                                ? "Creating account..."
+                                : "Create Account"
+                            }
+                        </button>
+
+                    </form>
+
+
+                    <div className="auth-footer">
+
+                        <span>
+                            Already have an account?
+                        </span>
+
+                        <Link to="/login">
+                            Sign In
+                        </Link>
+
+                    </div>
+
+                </div>
+
+
+                <p className="auth-copyright">
+                    © 2026 ShopSphere. All rights reserved.
                 </p>
 
             </div>

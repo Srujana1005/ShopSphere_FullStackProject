@@ -1,21 +1,42 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { getProfile } from "../services/authService";
+import { Link, useNavigate } from "react-router-dom";
+
+import {
+    getProfile,
+    logoutUser
+} from "../services/authService";
+
 import "./Home.css";
 
 function Home() {
 
+    const navigate = useNavigate();
+
     const [user, setUser] = useState(null);
+    const [loggingOut, setLoggingOut] = useState(false);
+
+
+    // =====================================================
+    // LOAD PROFILE
+    // =====================================================
 
     useEffect(() => {
 
         const loadProfile = async () => {
 
             try {
+
                 const data = await getProfile();
+
                 setUser(data);
+
             } catch (error) {
-                console.error("Profile loading failed:", error);
+
+                console.error(
+                    "Profile loading failed:",
+                    error
+                );
+
             }
 
         };
@@ -24,16 +45,76 @@ function Home() {
 
     }, []);
 
+
+    // =====================================================
+    // LOGOUT
+    // =====================================================
+
+    const handleLogout = async () => {
+
+        if (loggingOut) {
+            return;
+        }
+
+        const confirmLogout =
+            window.confirm(
+                "Are you sure you want to logout?"
+            );
+
+        if (!confirmLogout) {
+            return;
+        }
+
+        try {
+
+            setLoggingOut(true);
+
+            await logoutUser();
+
+            alert("Logout successful!");
+
+            // Remove user information from frontend
+            setUser(null);
+
+            // Redirect to login
+            navigate("/login", {
+                replace: true
+            });
+
+        } catch (error) {
+
+            console.error(
+                "Logout failed:",
+                error
+            );
+
+            alert(
+                error.message ||
+                "Logout failed. Please try again."
+            );
+
+        } finally {
+
+            setLoggingOut(false);
+        }
+    };
+
+
     return (
+
         <div className="home-page">
 
             {/* ================= NAVBAR ================= */}
 
             <nav className="navbar">
 
-                <Link to="/home" className="logo">
+                <Link
+                    to="/home"
+                    className="logo"
+                >
                     Shop<span>Sphere</span>
                 </Link>
+
 
                 <div className="search-box">
 
@@ -47,6 +128,7 @@ function Home() {
                     </button>
 
                 </div>
+
 
                 <div className="nav-links">
 
@@ -62,9 +144,33 @@ function Home() {
                         🛒 Cart
                     </Link>
 
-                    <Link to="/profile">
-                        👤 {user?.username || "Profile"}
+                    <Link to="/orders">
+                        📦 My Orders
                     </Link>
+
+
+                    {/* USERNAME */}
+
+                   <Link
+    to="/profile"
+    className="user-name"
+>
+    👤 {user?.username || "User"}
+</Link>
+
+
+                    {/* LOGOUT */}
+
+                    <button
+                        className="logout-btn"
+                        onClick={handleLogout}
+                        disabled={loggingOut}
+                    >
+                        {loggingOut
+                            ? "Logging out..."
+                            : "Logout"
+                        }
+                    </button>
 
                 </div>
 
@@ -84,12 +190,15 @@ function Home() {
                     <h1>
                         Everything You Need.
                         <br />
-                        <span>All in One Place.</span>
+                        <span>
+                            All in One Place.
+                        </span>
                     </h1>
 
                     <p className="hero-description">
-                        Discover amazing products, great prices,
-                        and a shopping experience made for you.
+                        Discover amazing products,
+                        great prices, and a shopping
+                        experience made for you.
                     </p>
 
                     <div className="hero-buttons">
@@ -101,7 +210,9 @@ function Home() {
                             Shop Now →
                         </Link>
 
-                        <button className="explore-button">
+                        <button
+                            className="explore-button"
+                        >
                             Explore Categories
                         </button>
 
@@ -120,9 +231,11 @@ function Home() {
 
                     </div>
 
+
                     <div className="floating-card card-one">
                         ⭐ 4.9 Rating
                     </div>
+
 
                     <div className="floating-card card-two">
                         🚚 Fast Delivery
@@ -144,8 +257,13 @@ function Home() {
                     </div>
 
                     <div>
-                        <h3>Free Delivery</h3>
-                        <p>On orders above ₹499</p>
+                        <h3>
+                            Free Delivery
+                        </h3>
+
+                        <p>
+                            On orders above ₹499
+                        </p>
                     </div>
 
                 </div>
@@ -158,8 +276,13 @@ function Home() {
                     </div>
 
                     <div>
-                        <h3>Secure Payment</h3>
-                        <p>100% secure checkout</p>
+                        <h3>
+                            Secure Payment
+                        </h3>
+
+                        <p>
+                            100% secure checkout
+                        </p>
                     </div>
 
                 </div>
@@ -172,8 +295,13 @@ function Home() {
                     </div>
 
                     <div>
-                        <h3>Easy Returns</h3>
-                        <p>Simple return process</p>
+                        <h3>
+                            Easy Returns
+                        </h3>
+
+                        <p>
+                            Simple return process
+                        </p>
                     </div>
 
                 </div>
@@ -186,8 +314,13 @@ function Home() {
                     </div>
 
                     <div>
-                        <h3>24/7 Support</h3>
-                        <p>We're here to help</p>
+                        <h3>
+                            24/7 Support
+                        </h3>
+
+                        <p>
+                            We're here to help
+                        </p>
                     </div>
 
                 </div>
@@ -202,11 +335,15 @@ function Home() {
                 <div className="section-heading">
 
                     <div>
-                        <p>EXPLORE</p>
+
+                        <p>
+                            EXPLORE
+                        </p>
 
                         <h2>
                             Shop by Category
                         </h2>
+
                     </div>
 
                     <Link to="/products">
@@ -227,7 +364,9 @@ function Home() {
                             💻
                         </div>
 
-                        <h3>Electronics</h3>
+                        <h3>
+                            Electronics
+                        </h3>
 
                         <p>
                             Latest gadgets & devices
@@ -245,7 +384,9 @@ function Home() {
                             👕
                         </div>
 
-                        <h3>Fashion</h3>
+                        <h3>
+                            Fashion
+                        </h3>
 
                         <p>
                             Style for every occasion
@@ -263,7 +404,9 @@ function Home() {
                             🏠
                         </div>
 
-                        <h3>Home & Living</h3>
+                        <h3>
+                            Home & Living
+                        </h3>
 
                         <p>
                             Make your space beautiful
@@ -281,7 +424,9 @@ function Home() {
                             ✨
                         </div>
 
-                        <h3>Beauty</h3>
+                        <h3>
+                            Beauty
+                        </h3>
 
                         <p>
                             Care & beauty essentials
@@ -300,7 +445,9 @@ function Home() {
 
                 <div className="featured-text">
 
-                    <p>SHOP SMART</p>
+                    <p>
+                        SHOP SMART
+                    </p>
 
                     <h2>
                         Find What You Love.
@@ -319,6 +466,7 @@ function Home() {
                     </Link>
 
                 </div>
+
 
                 <div className="featured-icon">
                     🛒
@@ -340,7 +488,8 @@ function Home() {
                 </p>
 
                 <p className="copyright">
-                    © 2026 ShopSphere. All rights reserved.
+                    © 2026 ShopSphere.
+                    All rights reserved.
                 </p>
 
             </footer>

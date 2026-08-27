@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+
 import { getProducts } from "../services/productService";
+
 import "./Products.css";
 
 function Products() {
@@ -10,9 +13,13 @@ function Products() {
     const [error, setError] = useState("");
     const [addingProduct, setAddingProduct] = useState(null);
 
+
     useEffect(() => {
+
         loadProducts();
+
     }, []);
+
 
     const loadProducts = async () => {
 
@@ -23,16 +30,31 @@ function Products() {
 
             const data = await getProducts();
 
-            setProducts(data.products || []);
+            setProducts(
+                data.products || []
+            );
 
             if (data.user) {
-                setUsername(data.user.name);
+
+                setUsername(
+                    data.user.name ||
+                    data.user.username ||
+                    ""
+                );
+
             }
 
         } catch (error) {
 
-            console.error(error);
-            setError(error.message);
+            console.error(
+                "Loading products failed:",
+                error
+            );
+
+            setError(
+                error.message ||
+                "Failed to load products"
+            );
 
         } finally {
 
@@ -44,7 +66,11 @@ function Products() {
     const addToCart = async (productId) => {
 
         if (!username) {
-            alert("User not found. Please login again.");
+
+            alert(
+                "User not found. Please login again."
+            );
+
             return;
         }
 
@@ -58,7 +84,8 @@ function Products() {
                     method: "POST",
 
                     headers: {
-                        "Content-Type": "application/json"
+                        "Content-Type":
+                            "application/json"
                     },
 
                     credentials: "include",
@@ -71,20 +98,27 @@ function Products() {
                 }
             );
 
+
             if (response.ok) {
 
-                alert("Product added to cart 🛒");
+                alert(
+                    "Product added to cart 🛒"
+                );
 
             } else {
 
-                const errorText = await response.text();
+                const errorText =
+                    await response.text();
 
                 console.error(
                     "Add to cart failed:",
                     errorText
                 );
 
-                alert("Failed to add product to cart");
+                alert(
+                    errorText ||
+                    "Failed to add product to cart"
+                );
             }
 
         } catch (error) {
@@ -94,7 +128,9 @@ function Products() {
                 error
             );
 
-            alert("Unable to connect to backend");
+            alert(
+                "Unable to connect to backend"
+            );
 
         } finally {
 
@@ -103,22 +139,38 @@ function Products() {
     };
 
 
+    // ================= LOADING =================
+
     if (loading) {
+
         return (
+
             <div className="products-loading">
-                <h2>Loading products...</h2>
+
+                <h2>
+                    Loading products...
+                </h2>
+
             </div>
         );
     }
 
 
+    // ================= ERROR =================
+
     if (error) {
+
         return (
+
             <div className="products-error">
 
-                <h2>Something went wrong</h2>
+                <h2>
+                    Something went wrong
+                </h2>
 
-                <p>{error}</p>
+                <p>
+                    {error}
+                </p>
 
                 <button onClick={loadProducts}>
                     Try Again
@@ -130,13 +182,60 @@ function Products() {
 
 
     return (
+
         <div className="products-page">
+
+            {/* ================= NAVBAR ================= */}
+
+            <nav className="navbar">
+
+                <Link
+                    to="/home"
+                    className="logo"
+                >
+                    Shop<span>Sphere</span>
+                </Link>
+
+
+                <div className="nav-links">
+
+                    <Link to="/home">
+                        Home
+                    </Link>
+
+                    <Link
+                        to="/products"
+                        className="active"
+                    >
+                        Products
+                    </Link>
+
+                    <Link to="/cart">
+                        🛒 Cart
+                    </Link>
+
+                    <Link to="/orders">
+                        📦 My Orders
+                    </Link>
+
+                    <span className="user-name">
+                        👤 {username || "User"}
+                    </span>
+
+                </div>
+
+            </nav>
+
+
+            {/* ================= HEADER ================= */}
 
             <div className="products-header">
 
                 <div>
 
-                    <h1>ShopSphere</h1>
+                    <h1>
+                        ShopSphere
+                    </h1>
 
                     <p>
                         Welcome, {username} 👋
@@ -154,19 +253,27 @@ function Products() {
             </div>
 
 
+            {/* ================= PRODUCTS ================= */}
+
             <div className="products-container">
 
                 {products.map((product) => (
 
                     <div
                         className="product-card"
-                        key={product.product_id}
+                        key={
+                            product.product_id ??
+                            product.productId
+                        }
                     >
 
                         <div className="product-image-container">
 
                             <img
-                                src={product.images?.[0]}
+                                src={
+                                    product.images?.[0] ||
+                                    "/icons.svg"
+                                }
                                 alt={product.name}
                                 className="product-image"
                             />
@@ -194,9 +301,7 @@ function Products() {
 
 
                                 <span className="product-stock">
-
                                     {product.stock} left
-
                                 </span>
 
                             </div>
@@ -206,19 +311,28 @@ function Products() {
                                 className="add-cart-btn"
                                 onClick={() =>
                                     addToCart(
-                                        product.product_id
+                                        product.product_id ??
+                                        product.productId
                                     )
                                 }
                                 disabled={
                                     addingProduct ===
-                                    product.product_id
+                                    (
+                                        product.product_id ??
+                                        product.productId
+                                    )
                                 }
                             >
 
-                                {addingProduct ===
-                                product.product_id
-                                    ? "Adding..."
-                                    : "Add to Cart"}
+                                {
+                                    addingProduct ===
+                                    (
+                                        product.product_id ??
+                                        product.productId
+                                    )
+                                        ? "Adding..."
+                                        : "Add to Cart"
+                                }
 
                             </button>
 

@@ -1,0 +1,683 @@
+/* =====================================================
+   MAIN PAGE
+===================================================== */
+
+.admin-business {
+    min-height: 100vh;
+    padding: 45px 6%;
+    background: #f8fafc;
+    color: #172033;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+}
+
+
+/* =====================================================
+   PAGE HEADER
+===================================================== */
+
+.business-page-header {
+    margin-bottom: 30px;
+}
+
+.business-page-header h2 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: #172033;
+}
+
+.business-page-header p {
+    margin: 8px 0 0;
+    color: #697386;
+    font-size: 14px;
+}
+
+
+/* =====================================================
+   ERROR
+===================================================== */
+
+.business-error {
+    margin-bottom: 25px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* =====================================================
+   REPORT BUTTONS
+===================================================== */
+
+.business-filter-buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: fit-content;
+
+    margin-bottom: 30px;
+    padding: 8px;
+
+    background: #ffffff;
+
+    border: 1px solid #e7e9ef;
+    border-radius: 13px;
+
+    box-shadow:
+        0 5px 20px rgba(23, 32, 51, 0.05);
+}
+
+
+.business-filter-buttons button {
+    min-width: 105px;
+
+    padding: 11px 18px;
+
+    border: none;
+    border-radius: 9px;
+
+    background: transparent;
+
+    color: #697386;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition: 0.2s ease;
+}
+
+
+.business-filter-buttons button:hover {
+    background: #f0edff;
+    color: #6c4df6;
+}
+
+
+.business-filter-buttons button.active {
+    background: #6c4df6;
+    color: #ffffff;
+}
+
+
+.business-filter-buttons button:focus {
+    outline: none;
+}
+
+
+/* =====================================================
+   EMPTY REPORT
+===================================================== */
+
+.empty-report {
+    padding: 60px 30px;
+
+    text-align: center;
+
+    background: #ffffff;
+
+    border: 1px solid #e7e9ef;
+    border-radius: 17px;
+
+    box-shadow:
+        0 6px 22px rgba(23, 32, 51, 0.04);
+}
+
+
+.empty-report h3 {
+    margin: 0 0 10px;
+
+    color: #172033;
+
+    font-size: 20px;
+    font-weight: 800;
+}
+
+
+.empty-report p {
+    margin: 0;
+
+    color: #8991a1;
+
+    font-size: 14px;
+}
+
+
+/* =====================================================
+   REPORT CONTAINER
+===================================================== */
+
+.report-container {
+    width: 100%;
+}
+
+
+/* =====================================================
+   REPORT HEADING
+===================================================== */
+
+.report-heading {
+    margin-bottom: 25px;
+}
+
+
+.report-heading h2 {
+    margin: 0;
+
+    color: #172033;
+
+    font-size: 22px;
+    font-weight: 800;
+}
+
+
+.report-heading p {
+    margin: 7px 0 0;
+
+    color: #697386;
+
+    font-size: 14px;
+}
+
+
+/* =====================================================
+   SUMMARY
+===================================================== */
+
+.business-summary {
+    display: grid;
+
+    grid-template-columns: repeat(2, 1fr);
+
+    gap: 20px;
+
+    margin-bottom: 25px;
+}
+
+
+/* =====================================================
+   SUMMARY CARD
+===================================================== */
+
+.business-summary-card {
+    position: relative;
+
+    min-height: 145px;
+
+    padding: 25px;
+
+    background: #ffffff;
+
+    border: 1px solid #e7e9ef;
+    border-radius: 17px;
+
+    box-shadow:
+        0 7px 25px rgba(23, 32, 51, 0.05);
+
+    overflow: hidden;
+
+    transition: 0.25s ease;
+}
+
+
+.business-summary-card::after {
+    content: "";
+
+    position: absolute;
+
+    width: 75px;
+    height: 75px;
+
+    right: -25px;
+    top: -25px;
+
+    border-radius: 50%;
+
+    background: #f0edff;
+}
+
+
+.business-summary-card:hover {
+    transform: translateY(-4px);
+
+    border-color: #d9d2ff;
+
+    box-shadow:
+        0 15px 35px rgba(23, 32, 51, 0.08);
+}
+
+
+.business-summary-card span {
+    position: relative;
+
+    z-index: 2;
+
+    display: block;
+
+    margin-bottom: 15px;
+
+    color: #697386;
+
+    font-size: 13px;
+    font-weight: 700;
+}
+
+
+.business-summary-card h2 {
+    position: relative;
+
+    z-index: 2;
+
+    margin: 0;
+
+    color: #172033;
+
+    font-size: 30px;
+    font-weight: 800;
+
+    letter-spacing: -1px;
+}
+
+
+/* =====================================================
+   BUSINESS SECTION
+===================================================== */
+
+.business-section {
+    margin-bottom: 25px;
+
+    padding: 27px;
+
+    background: #ffffff;
+
+    border: 1px solid #e7e9ef;
+    border-radius: 17px;
+
+    box-shadow:
+        0 6px 22px rgba(23, 32, 51, 0.04);
+}
+
+
+.business-section h2 {
+    margin: 0 0 20px;
+
+    color: #172033;
+
+    font-size: 20px;
+    font-weight: 800;
+}
+
+
+/* =====================================================
+   BUSINESS LIST
+===================================================== */
+
+.business-list {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 10px;
+}
+
+
+/* =====================================================
+   BUSINESS ROW
+===================================================== */
+
+.business-row {
+    min-height: 52px;
+
+    padding: 0 17px;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    background: #f8fafc;
+
+    border: 1px solid #edf0f4;
+
+    border-radius: 10px;
+
+    transition: 0.2s ease;
+}
+
+
+.business-row:hover {
+    background: #f0edff;
+
+    border-color: #ddd7ff;
+}
+
+
+.business-row span {
+    color: #697386;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+.business-row strong {
+    color: #172033;
+
+    font-size: 15px;
+    font-weight: 800;
+}
+
+
+/* =====================================================
+   CATEGORY QUANTITY
+===================================================== */
+
+.business-section .business-row strong {
+    min-width: 45px;
+
+    padding: 6px 10px;
+
+    text-align: center;
+
+    background: #f0edff;
+
+    color: #6c4df6;
+
+    border-radius: 7px;
+}
+
+
+/* =====================================================
+   NO BUSINESS
+===================================================== */
+
+.no-business {
+    margin: 0;
+
+    padding: 25px;
+
+    text-align: center;
+
+    background: #f8fafc;
+
+    border: 1px dashed #dfe3ea;
+
+    border-radius: 10px;
+
+    color: #8991a1;
+
+    font-size: 14px;
+}
+
+
+/* =====================================================
+   LOADING
+===================================================== */
+
+.business-loading {
+    min-height: 70vh;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    color: #6c4df6;
+
+    font-size: 16px;
+    font-weight: 700;
+}
+
+
+/* =====================================================
+   MODAL FORM
+===================================================== */
+
+.modal-form {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 10px;
+}
+
+
+.modal-form label {
+    margin-top: 7px;
+
+    color: #30394b;
+
+    font-size: 13px;
+    font-weight: 700;
+}
+
+
+.modal-form input,
+.modal-form select {
+    width: 100%;
+
+    height: 45px;
+
+    padding: 0 13px;
+
+    border: 1px solid #dfe3ea;
+
+    border-radius: 9px;
+
+    background: #ffffff;
+
+    color: #172033;
+
+    font-family: inherit;
+
+    font-size: 14px;
+
+    outline: none;
+
+    transition: 0.2s ease;
+
+    box-sizing: border-box;
+}
+
+
+.modal-form input:focus,
+.modal-form select:focus {
+    border-color: #6c4df6;
+
+    box-shadow:
+        0 0 0 3px rgba(108, 77, 246, 0.10);
+}
+
+
+.modal-form button {
+    margin-top: 12px;
+
+    min-height: 45px;
+
+    border: none;
+
+    border-radius: 9px;
+
+    background: #6c4df6;
+
+    color: #ffffff;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition: 0.2s ease;
+}
+
+
+.modal-form button:hover {
+    background: #5738dc;
+
+    transform: translateY(-1px);
+}
+
+
+/* =====================================================
+   TABLET
+===================================================== */
+
+@media (max-width: 900px) {
+
+    .admin-business {
+        padding: 35px 5%;
+    }
+
+
+    .business-filter-buttons {
+        width: 100%;
+    }
+
+
+    .business-filter-buttons button {
+        flex: 1;
+
+        min-width: 0;
+    }
+
+
+    .business-summary {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 650px) {
+
+    .admin-business {
+        padding: 25px 20px;
+    }
+
+
+    .business-page-header {
+        margin-bottom: 25px;
+    }
+
+
+    .business-page-header h2 {
+        font-size: 27px;
+    }
+
+
+    .business-page-header p {
+        font-size: 13px;
+
+        line-height: 1.5;
+    }
+
+
+    .business-filter-buttons {
+        display: grid;
+
+        grid-template-columns: 1fr 1fr;
+
+        width: 100%;
+
+        padding: 7px;
+    }
+
+
+    .business-filter-buttons button {
+        width: 100%;
+    }
+
+
+    .business-summary {
+        grid-template-columns: 1fr;
+    }
+
+
+    .business-summary-card {
+        min-height: 135px;
+    }
+
+
+    .business-summary-card h2 {
+        font-size: 27px;
+    }
+
+
+    .business-section {
+        padding: 20px;
+    }
+
+
+    .business-section h2 {
+        font-size: 18px;
+    }
+
+
+    .business-row {
+        padding: 0 13px;
+    }
+
+
+    .business-row span {
+        font-size: 13px;
+    }
+
+
+    .business-row strong {
+        font-size: 14px;
+    }
+
+
+    .report-heading h2 {
+        font-size: 20px;
+    }
+}
+
+
+/* =====================================================
+   SMALL MOBILE
+===================================================== */
+
+@media (max-width: 400px) {
+
+    .admin-business {
+        padding: 20px 15px;
+    }
+
+
+    .business-filter-buttons {
+        grid-template-columns: 1fr 1fr;
+    }
+
+
+    .business-filter-buttons button {
+        padding: 10px 8px;
+
+        font-size: 12px;
+    }
+
+
+    .business-summary-card {
+        padding: 20px;
+    }
+
+
+    .business-section {
+        padding: 17px;
+    }
+
+
+    .business-row {
+        gap: 10px;
+    }
+}

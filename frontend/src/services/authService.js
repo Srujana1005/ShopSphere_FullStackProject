@@ -1,6 +1,10 @@
 const API_URL = "http://localhost:9090";
 
 
+// =====================================================
+// LOGIN
+// =====================================================
+
 export const loginUser = async (username, password) => {
 
     const response = await fetch(
@@ -24,6 +28,7 @@ export const loginUser = async (username, password) => {
     const data = await response.json();
 
     if (!response.ok) {
+
         throw new Error(
             data.error || "Login failed"
         );
@@ -32,6 +37,10 @@ export const loginUser = async (username, password) => {
     return data;
 };
 
+
+// =====================================================
+// REGISTER
+// =====================================================
 
 export const registerUser = async (
     username,
@@ -61,6 +70,7 @@ export const registerUser = async (
     const data = await response.json();
 
     if (!response.ok) {
+
         throw new Error(
             data.error || "Registration failed"
         );
@@ -70,12 +80,17 @@ export const registerUser = async (
 };
 
 
+// =====================================================
+// GET PROFILE
+// =====================================================
+
 export const getProfile = async () => {
 
     const response = await fetch(
         `${API_URL}/api/users/profile`,
         {
             method: "GET",
+
             credentials: "include"
         }
     );
@@ -83,8 +98,37 @@ export const getProfile = async () => {
     const data = await response.json();
 
     if (!response.ok) {
+
         throw new Error(
             data.error || "Not authenticated"
+        );
+    }
+
+    return data;
+};
+
+
+// =====================================================
+// LOGOUT
+// =====================================================
+
+export const logoutUser = async () => {
+
+    const response = await fetch(
+        `${API_URL}/api/auth/logout`,
+        {
+            method: "POST",
+
+            credentials: "include"
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+
+        throw new Error(
+            data.error || "Logout failed"
         );
     }
 

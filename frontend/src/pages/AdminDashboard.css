@@ -1,0 +1,231 @@
+
+.admin-dashboard {
+    min-height: 100vh;
+    padding: 55px 7%;
+    background: #f8fafc;
+    color: #172033;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+}
+
+
+/* =====================================================
+   HEADER
+===================================================== */
+
+.admin-header {
+    text-align: center;
+    margin-bottom: 50px;
+}
+
+.admin-header h1 {
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    color: #172033;
+    margin-bottom: 10px;
+}
+
+.admin-header p {
+    font-size: 15px;
+    color: #697386;
+}
+
+
+/* =====================================================
+   ADMIN CARDS CONTAINER
+===================================================== */
+
+.admin-navigation {
+    max-width: 1100px;
+    margin: 0 auto;
+
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+
+
+/* =====================================================
+   ADMIN CARD
+===================================================== */
+
+.admin-card {
+    min-height: 300px;
+
+    padding: 35px 30px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    background: #ffffff;
+
+    border: 1px solid #e7e9ef;
+    border-radius: 18px;
+
+    text-decoration: none;
+    color: inherit;
+
+    box-shadow: 0 8px 25px rgba(23, 32, 51, 0.04);
+
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.admin-card:hover {
+    transform: translateY(-6px);
+
+    border-color: #d9d2ff;
+
+    box-shadow:
+        0 18px 40px rgba(23, 32, 51, 0.09);
+}
+
+
+/* =====================================================
+   CARD ICON
+===================================================== */
+
+.admin-card-icon {
+    width: 58px;
+    height: 58px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-bottom: 24px;
+
+    background: #f0edff;
+
+    border-radius: 15px;
+
+    font-size: 27px;
+}
+
+
+/* =====================================================
+   CARD TITLE
+===================================================== */
+
+.admin-card h2 {
+    margin-bottom: 10px;
+
+    font-size: 22px;
+    font-weight: 750;
+
+    color: #172033;
+}
+
+
+/* =====================================================
+   CARD DESCRIPTION
+===================================================== */
+
+.admin-card p {
+    margin-bottom: 25px;
+
+    font-size: 14px;
+    line-height: 1.6;
+
+    color: #697386;
+}
+
+
+/* =====================================================
+   CARD BUTTON
+===================================================== */
+
+.admin-card-button {
+    margin-top: auto;
+
+    padding: 10px 16px;
+
+    background: #6c4df6;
+    color: #ffffff;
+
+    border-radius: 8px;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    transition: background 0.2s ease;
+}
+
+.admin-card:hover .admin-card-button {
+    background: #5738dc;
+}
+
+
+/* =====================================================
+   FOOTER
+===================================================== */
+
+.admin-footer {
+    margin-top: 70px;
+
+    text-align: center;
+
+    border-top: 1px solid #e7e9ef;
+
+    padding-top: 25px;
+}
+
+.admin-footer p {
+    font-size: 12px;
+    color: #8991a1;
+}
+
+
+/* =====================================================
+   TABLET
+===================================================== */
+
+@media (max-width: 900px) {
+
+    .admin-dashboard {
+        padding: 45px 5%;
+    }
+
+    .admin-navigation {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 600px) {
+
+    .admin-dashboard {
+        padding: 35px 20px;
+    }
+
+    .admin-header {
+        margin-bottom: 35px;
+    }
+
+    .admin-header h1 {
+        font-size: 30px;
+    }
+
+    .admin-header p {
+        font-size: 14px;
+    }
+
+    .admin-navigation {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-card {
+        min-height: 270px;
+        padding: 28px 25px;
+    }
+
+}
+

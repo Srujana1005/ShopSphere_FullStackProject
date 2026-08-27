@@ -1,0 +1,332 @@
+
+.admin-users {
+    min-height: 100vh;
+    padding: 35px 50px;
+    background: #f8fafc;
+    color: #172033;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+}
+
+
+/* =====================================================
+   HEADER
+===================================================== */
+
+.admin-users-header {
+    margin-bottom: 30px;
+}
+
+.admin-users-header h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    color: #172033;
+}
+
+.admin-users-header p {
+    margin-top: 8px;
+    color: #697386;
+    font-size: 14px;
+}
+
+
+/* =====================================================
+   NAVIGATION
+===================================================== */
+
+.admin-navigation {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 25px;
+    border-bottom: 1px solid #e7e9ef;
+}
+
+.admin-nav-link {
+    padding: 12px 18px;
+    text-decoration: none;
+    color: #697386;
+    font-size: 14px;
+    font-weight: 700;
+    border-bottom: 2px solid transparent;
+    transition: 0.2s ease;
+}
+
+.admin-nav-link:hover {
+    color: #6c4df6;
+}
+
+.admin-nav-link.active {
+    color: #6c4df6;
+    border-bottom-color: #6c4df6;
+}
+
+
+/* =====================================================
+   SEARCH
+===================================================== */
+
+.user-search {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid #e7e9ef;
+    box-shadow: 0 4px 15px rgba(23, 32, 51, 0.05);
+    margin-bottom: 25px;
+}
+
+.user-search label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #30394b;
+}
+
+.user-search-row {
+    display: flex;
+    gap: 12px;
+}
+
+.user-search-row input {
+    flex: 1;
+    padding: 13px;
+    border: 1px solid #dfe3ea;
+    border-radius: 9px;
+    outline: none;
+    background: #ffffff;
+    color: #172033;
+    font-size: 14px;
+}
+
+.user-search-row input:focus {
+    border-color: #6c4df6;
+    box-shadow: 0 0 0 3px rgba(108, 77, 246, 0.08);
+}
+
+.user-search-row button {
+    padding: 13px 25px;
+    border: none;
+    border-radius: 9px;
+    background: #6c4df6;
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.user-search-row button:hover {
+    background: #5738dc;
+}
+
+
+/* =====================================================
+   USER DETAILS
+===================================================== */
+
+.user-details {
+    background: #ffffff;
+    max-width: 700px;
+    padding: 30px;
+    border-radius: 16px;
+    border: 1px solid #e7e9ef;
+    box-shadow: 0 4px 15px rgba(23, 32, 51, 0.05);
+}
+
+.user-details h2 {
+    margin-top: 0;
+    margin-bottom: 25px;
+    font-size: 22px;
+    font-weight: 800;
+    color: #172033;
+}
+
+
+/* =====================================================
+   USER INFORMATION
+===================================================== */
+
+.user-info {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.user-info-item {
+    padding: 15px;
+    background: #f8fafc;
+    border: 1px solid #edf0f4;
+    border-radius: 10px;
+}
+
+.user-info-item label {
+    display: block;
+    margin-bottom: 6px;
+    color: #8991a1;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.user-info-item span {
+    color: #30394b;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* =====================================================
+   FORM
+===================================================== */
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 7px;
+    color: #30394b;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #dfe3ea;
+    border-radius: 9px;
+    outline: none;
+    background: #ffffff;
+    color: #172033;
+    font-size: 14px;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #6c4df6;
+    box-shadow: 0 0 0 3px rgba(108, 77, 246, 0.08);
+}
+
+.form-group input:disabled {
+    background: #f3f4f6;
+    cursor: not-allowed;
+}
+
+
+/* =====================================================
+   UPDATE
+===================================================== */
+
+.update-user-btn {
+    margin-top: 10px;
+    padding: 13px 28px;
+    border: none;
+    border-radius: 9px;
+    background: #6c4df6;
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.update-user-btn:hover {
+    background: #5738dc;
+}
+
+
+/* =====================================================
+   MESSAGES
+===================================================== */
+
+.admin-error {
+    background: #fff1f2;
+    color: #b91c1c;
+    border: 1px solid #fecdd3;
+    padding: 14px 18px;
+    border-radius: 9px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.admin-success {
+    background: #f0fdf4;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+    padding: 14px 18px;
+    border-radius: 9px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* =====================================================
+   EMPTY STATE
+===================================================== */
+
+.user-empty {
+    max-width: 700px;
+    padding: 40px 25px;
+    background: #ffffff;
+    border: 1px solid #e7e9ef;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(23, 32, 51, 0.05);
+}
+
+.user-empty h3 {
+    margin-bottom: 8px;
+    color: #30394b;
+}
+
+.user-empty p {
+    color: #8991a1;
+    font-size: 14px;
+}
+
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 700px) {
+
+    .admin-users {
+        padding: 25px 20px;
+    }
+
+    .admin-users-header h1 {
+        font-size: 27px;
+    }
+
+    .admin-navigation {
+        overflow-x: auto;
+    }
+
+    .admin-nav-link {
+        flex-shrink: 0;
+    }
+
+    .user-search-row {
+        flex-direction: column;
+    }
+
+    .user-search-row button {
+        width: 100%;
+    }
+
+    .user-details {
+        padding: 22px;
+    }
+
+    .user-info {
+        grid-template-columns: 1fr;
+    }
+
+}
+
