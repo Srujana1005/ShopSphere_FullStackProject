@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 import {
     getDailyBusiness,
@@ -39,47 +39,33 @@ const formatCurrency = (amount) => {
 };
 
 const MONTHS = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December"
+    "January", "February", "March", "April",
+    "May", "June", "July", "August",
+    "September", "October", "November", "December"
 ];
 
 function AdminBusiness() {
 
     const [business, setBusiness] = useState(null);
-
     const [loading, setLoading] = useState(false);
-
     const [error, setError] = useState("");
-
     const [reportType, setReportType] = useState("");
 
     const [modalOpen, setModalOpen] = useState(false);
-
     const [modalType, setModalType] = useState("");
 
     const [selectedDate, setSelectedDate] = useState(TODAY);
-
     const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
-
     const [selectedYear, setSelectedYear] = useState(CURRENT_YEAR);
 
-    // Only current and past years are available
+    // Prevent older API responses from replacing newer reports
+    const requestId = useRef(0);
+
     const availableYears = Array.from(
         { length: CURRENT_YEAR - 1999 },
         (_, index) => CURRENT_YEAR - index
     );
 
-    // Future months are hidden when current year is selected
     const availableMonths = MONTHS.slice(
         0,
         Number(selectedYear) === CURRENT_YEAR
@@ -88,11 +74,25 @@ function AdminBusiness() {
     );
 
     // =====================================================
+    // CLEAR PREVIOUS REPORT
+    // =====================================================
+
+    const clearReport = () => {
+        requestId.current++;
+
+        setBusiness(null);
+        setReportType("");
+        setError("");
+        setLoading(false);
+    };
+
+    // =====================================================
     // OPEN MODAL
     // =====================================================
 
     const openModal = (type) => {
-        setError("");
+        clearReport();
+
         setModalType(type);
         setModalOpen(true);
     };
@@ -111,6 +111,9 @@ function AdminBusiness() {
     // =====================================================
 
     const runReport = async (apiCall, type) => {
+
+        const currentRequest = ++requestId.current;
+
         try {
             setLoading(true);
             setError("");
@@ -119,12 +122,22 @@ function AdminBusiness() {
 
             const data = await apiCall();
 
+            // Ignore an older response
+            if (currentRequest !== requestId.current) {
+                return;
+            }
+
             setBusiness(data);
             setReportType(type);
 
             closeModal();
 
         } catch (err) {
+
+            if (currentRequest !== requestId.current) {
+                return;
+            }
+
             console.error(`${type} business error:`, err);
 
             setError(
@@ -132,7 +145,10 @@ function AdminBusiness() {
             );
 
         } finally {
-            setLoading(false);
+
+            if (currentRequest === requestId.current) {
+                setLoading(false);
+            }
         }
     };
 
@@ -211,6 +227,9 @@ function AdminBusiness() {
 
     const handleOverallBusiness = () => {
 
+        setModalOpen(false);
+        setModalType("");
+
         runReport(
             getOverallBusiness,
             "overall"
@@ -241,7 +260,6 @@ function AdminBusiness() {
                                 key={category}
                             >
                                 <span>{category}</span>
-
                                 <strong>{quantity}</strong>
                             </div>
 
@@ -266,10 +284,10 @@ function AdminBusiness() {
     // =====================================================
 
     const renderSummaryCard = (label, amount) => (
+
         <div className="business-summary-card">
 
             <span>{label}</span>
-
             <h2>{formatCurrency(amount)}</h2>
 
         </div>
@@ -280,10 +298,10 @@ function AdminBusiness() {
     // =====================================================
 
     const renderDetail = (label, value) => (
+
         <div className="business-row" key={label}>
 
             <span>{label}</span>
-
             <strong>{value}</strong>
 
         </div>
@@ -315,10 +333,12 @@ function AdminBusiness() {
                 subtitle = `Date: ${selectedDate}`;
                 revenueLabel = "Daily Revenue";
                 revenue = business.totalRevenue;
+
                 details = [
                     ["Date", selectedDate],
                     ["Daily Revenue", formatCurrency(business.totalRevenue)]
                 ];
+
                 categoryTitle = "Daily Category Sales";
                 emptyMessage = "No sales for this date.";
 
@@ -330,11 +350,13 @@ function AdminBusiness() {
                 subtitle = `${MONTHS[selectedMonth - 1]} ${selectedYear}`;
                 revenueLabel = "Monthly Revenue";
                 revenue = business.totalRevenue;
+
                 details = [
                     ["Month", MONTHS[selectedMonth - 1]],
                     ["Year", selectedYear],
                     ["Monthly Revenue", formatCurrency(business.totalRevenue)]
                 ];
+
                 categoryTitle = "Monthly Category Sales";
                 emptyMessage = "No sales for this month.";
 
@@ -346,10 +368,12 @@ function AdminBusiness() {
                 subtitle = `Year: ${selectedYear}`;
                 revenueLabel = "Yearly Revenue";
                 revenue = business.totalRevenue;
+
                 details = [
                     ["Year", selectedYear],
                     ["Yearly Revenue", formatCurrency(business.totalRevenue)]
                 ];
+
                 categoryTitle = "Yearly Category Sales";
                 emptyMessage = "No sales for this year.";
 
@@ -369,12 +393,12 @@ function AdminBusiness() {
         }
 
         return (
+
             <div className="report-container">
 
                 <div className="report-heading">
 
                     <h2>{heading}</h2>
-
                     <p>{subtitle}</p>
 
                 </div>
@@ -461,8 +485,6 @@ function AdminBusiness() {
 
         <div className="admin-business">
 
-            {/* HEADER */}
-
             <div className="business-page-header">
 
                 <div>
@@ -537,7 +559,7 @@ function AdminBusiness() {
 
             {/* EMPTY STATE */}
 
-            {!loading && !business && !error && (
+            {!loading && !business && !error && !modalOpen && (
 
                 <div className="empty-report">
 
@@ -552,13 +574,11 @@ function AdminBusiness() {
 
             )}
 
-            {/* REPORT */}
+            {/* SINGLE REPORT DISPLAY */}
 
-            {!loading && renderReport()}
+            {!loading && business && reportType && renderReport()}
 
-            {/* =====================================================
-                DAILY MODAL
-            ===================================================== */}
+            {/* DAILY MODAL */}
 
             <CustomModal
                 isOpen={modalOpen && modalType === "daily"}
@@ -590,9 +610,7 @@ function AdminBusiness() {
 
             </CustomModal>
 
-            {/* =====================================================
-                MONTHLY MODAL
-            ===================================================== */}
+            {/* MONTHLY MODAL */}
 
             <CustomModal
                 isOpen={modalOpen && modalType === "monthly"}
@@ -654,7 +672,10 @@ function AdminBusiness() {
 
                     </select>
 
-                    <button onClick={handleMonthlyBusiness}>
+                    <button
+                        onClick={handleMonthlyBusiness}
+                        disabled={loading}
+                    >
                         Get Monthly Report
                     </button>
 
@@ -662,9 +683,7 @@ function AdminBusiness() {
 
             </CustomModal>
 
-            {/* =====================================================
-                YEARLY MODAL
-            ===================================================== */}
+            {/* YEARLY MODAL */}
 
             <CustomModal
                 isOpen={modalOpen && modalType === "yearly"}
@@ -693,7 +712,10 @@ function AdminBusiness() {
 
                     </select>
 
-                    <button onClick={handleYearlyBusiness}>
+                    <button
+                        onClick={handleYearlyBusiness}
+                        disabled={loading}
+                    >
                         Get Yearly Report
                     </button>
 
