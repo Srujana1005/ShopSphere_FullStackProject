@@ -44,6 +44,7 @@ public class AuthenticationFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
 
         return request.getMethod().equalsIgnoreCase("OPTIONS")
+                || path.equals("/healthz")
                 || path.equals("/api/auth/login")
                 || path.equals("/api/users/register")
                 || path.equals("/error");
@@ -55,6 +56,8 @@ public class AuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain)
             throws ServletException, IOException {
+
+        Users authenticatedUser;
 
         try {
             // 1. Get JWT from cookie
@@ -95,7 +98,8 @@ public class AuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
-            Users authenticatedUser = userOptional.get();
+            authenticatedUser = userOptional.get();
+
             Role role = authenticatedUser.getRole();
 
             if (role == null) {
@@ -140,19 +144,20 @@ public class AuthenticationFilter extends OncePerRequestFilter {
                     authenticatedUser
             );
 
-            // 8. Continue request
-            filterChain.doFilter(request, response);
-
         } catch (RuntimeException e) {
 
-            logger.error("Authentication filter processing failed");
+            logger.error("Authentication filter processing failed", e);
 
             sendErrorResponse(
                     response,
                     HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                     "Authentication processing failed"
             );
+            return;
         }
+
+        // 8. Continue request outside authentication try-catch
+        filterChain.doFilter(request, response);
     }
 
     private String getAuthTokenFromCookies(
