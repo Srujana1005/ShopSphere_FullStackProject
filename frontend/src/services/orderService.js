@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:9090/api/orders";
+const API_URL = `${import.meta.env.VITE_API_BASE_URL || "http://localhost:9090"}/api/orders`;
 
 export const getOrders = async () => {
     const response = await fetch(API_URL, {

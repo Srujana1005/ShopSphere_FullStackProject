@@ -21,7 +21,7 @@ function Orders() {
             setError("");
 
             const response = await fetch(
-                "http://localhost:9090/api/orders",
+                `${import.meta.env.VITE_API_BASE_URL || "http://localhost:9090"}/api/orders`,
                 {
                     method: "GET",
                     credentials: "include"

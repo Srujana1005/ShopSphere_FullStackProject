@@ -225,7 +225,7 @@ function Cart() {
             // Backend calculates the amount using database cart data.
 
             const createOrderResponse = await fetch(
-                "http://localhost:9090/payment/create",
+                `${import.meta.env.VITE_API_BASE_URL || "http://localhost:9090"}/payment/create`,
                 {
                     method: "POST",
                     headers: {
@@ -300,7 +300,7 @@ function Cart() {
                     try {
                         // VERIFY PAYMENT
                         const verifyResponse = await fetch(
-                            "http://localhost:9090/payment/verify",
+                            `${import.meta.env.VITE_API_BASE_URL || "http://localhost:9090"}/payment/verify`,
                             {
                                 method: "POST",
 

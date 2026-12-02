@@ -79,7 +79,7 @@ function Products() {
             setAddingProduct(productId);
 
             const response = await fetch(
-                "http://localhost:9090/api/cart/add",
+               `${import.meta.env.VITE_API_BASE_URL || "http://localhost:9090"}/api/cart/add`,
                 {
                     method: "POST",
 
