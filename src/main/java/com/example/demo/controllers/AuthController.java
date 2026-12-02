@@ -1,11 +1,14 @@
+
 package com.example.demo.controllers;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,44 +23,51 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @RestController
-@CrossOrigin(
-        origins = "http://localhost:5174",
-        allowCredentials = "true"
-)
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
 
+    @Value("${app.cookie.secure:false}")
+    private boolean secureCookie;
+
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
 
-    // ---------------- LOGIN ----------------
+    private ResponseCookie createAuthCookie(String token, Duration maxAge) {
 
+        return ResponseCookie.from("authToken", token)
+                .httpOnly(true)
+                .secure(secureCookie)
+                .path("/")
+                .sameSite(secureCookie ? "None" : "Lax")
+                .maxAge(maxAge)
+                .build();
+    }
+
+    // LOGIN
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @RequestBody LoginRequest loginRequest,
             HttpServletResponse response) {
 
         try {
-
             Users user = authService.authenticate(
                     loginRequest.getUsername(),
-                    loginRequest.getPassword());
+                    loginRequest.getPassword()
+            );
 
             String token = authService.generateToken(user);
 
-            Cookie cookie = new Cookie("authToken", token);
-            cookie.setHttpOnly(true);
-            cookie.setSecure(false);
-            cookie.setPath("/");
-            cookie.setMaxAge(3600);
+            ResponseCookie cookie = createAuthCookie(
+                    token,
+                    Duration.ofSeconds(3600)
+            );
 
-            response.addCookie(cookie);
+            response.addHeader("Set-Cookie", cookie.toString());
 
             Map<String, Object> responseBody = new HashMap<>();
-
             responseBody.put("message", "Login successful");
             responseBody.put("role", user.getRole().name());
             responseBody.put("username", user.getUsername());
@@ -65,50 +75,42 @@ public class AuthController {
             return ResponseEntity.ok(responseBody);
 
         } catch (RuntimeException e) {
-
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", e.getMessage()));
+                    .body(Map.of("error", "Invalid username or password"));
         }
     }
 
-    // ---------------- LOGOUT ----------------
-
+    // LOGOUT
     @PostMapping("/logout")
     public ResponseEntity<?> logout(
             HttpServletRequest request,
             HttpServletResponse response) {
 
         try {
-
             Cookie[] cookies = request.getCookies();
 
             if (cookies != null) {
-
                 for (Cookie cookie : cookies) {
-
                     if ("authToken".equals(cookie.getName())) {
-
                         authService.logout(cookie.getValue());
-
-                        Cookie deleteCookie = new Cookie("authToken", null);
-                        deleteCookie.setHttpOnly(true);
-                        deleteCookie.setSecure(false);
-                        deleteCookie.setPath("/");
-                        deleteCookie.setMaxAge(0);
-
-                        response.addCookie(deleteCookie);
-
                         break;
                     }
                 }
             }
 
+            ResponseCookie deleteCookie = createAuthCookie(
+                    "",
+                    Duration.ZERO
+            );
+
+            response.addHeader("Set-Cookie", deleteCookie.toString());
+
             return ResponseEntity.ok(
-                    Map.of("message", "Logout successful"));
+                    Map.of("message", "Logout successful")
+            );
 
         } catch (Exception e) {
-
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "Logout failed"));

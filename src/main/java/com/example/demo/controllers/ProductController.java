@@ -1,3 +1,4 @@
+
 package com.example.demo.controllers;
 
 import java.util.ArrayList;
@@ -7,7 +8,6 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,7 +20,6 @@ import com.example.demo.services.ProductService;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:5174", allowCredentials = "true")
 @RequestMapping("/api/products")
 public class ProductController {
 
@@ -33,28 +32,25 @@ public class ProductController {
             HttpServletRequest request) {
 
         try {
-            // Retrieve authenticated user from the request attribute set by the filter
-            Users authenticatedUser = (Users) request.getAttribute("authenticatedUser");
+            Users authenticatedUser =
+                    (Users) request.getAttribute("authenticatedUser");
 
             if (authenticatedUser == null) {
                 return ResponseEntity.status(401)
                         .body(Map.of("error", "Unauthorized access"));
             }
 
-            // Fetch products based on the category filter
-            List<Product> products = productService.getProductsByCategory(category);
+            List<Product> products =
+                    productService.getProductsByCategory(category);
 
-            // Build the response
             Map<String, Object> response = new HashMap<>();
 
-            // Add user info
             Map<String, String> userInfo = new HashMap<>();
             userInfo.put("name", authenticatedUser.getUsername());
             userInfo.put("role", authenticatedUser.getRole().name());
 
             response.put("user", userInfo);
 
-            // Add product details
             List<Map<String, Object>> productList = new ArrayList<>();
 
             for (Product product : products) {
@@ -66,7 +62,6 @@ public class ProductController {
                 productDetails.put("price", product.getPrice());
                 productDetails.put("stock", product.getStock());
 
-                // Fetch product images
                 List<String> images =
                         productService.getProductImages(product.getProductId());
 
@@ -80,8 +75,8 @@ public class ProductController {
             return ResponseEntity.ok(response);
 
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Unable to fetch products"));
         }
     }
 }

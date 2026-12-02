@@ -1,7 +1,11 @@
+
 package com.example.demo.config;
 
+import java.util.Arrays;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -10,120 +14,89 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import com.example.demo.filter.AuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
 public class Securityconfig {
 
-    // ==========================================
-    // PASSWORD ENCODER
-    // ==========================================
+    @Value("${app.cors.allowed-origins:http://localhost:5174}")
+    private String allowedOrigins;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // ==========================================
-    // CORS CONFIGURATION
-    // ==========================================
-
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
-        CorsConfiguration configuration =
-                new CorsConfiguration();
+        CorsConfiguration configuration = new CorsConfiguration();
 
-        // React frontend
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:5174")
-        );
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
 
-        // HTTP methods
+        configuration.setAllowedOrigins(origins);
+
         configuration.setAllowedMethods(
-                List.of(
-                        "GET",
-                        "POST",
-                        "PUT",
-                        "DELETE",
-                        "OPTIONS"
-                )
+                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
         );
 
-        // Request headers
         configuration.setAllowedHeaders(
-                List.of(
-                        "Content-Type",
-                        "Authorization"
-                )
+                List.of("Content-Type", "Authorization")
         );
 
-        // Required for JWT cookie
         configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
 
-        source.registerCorsConfiguration(
-                "/**",
-                configuration
-        );
+        source.registerCorsConfiguration("/**", configuration);
 
         return source;
     }
 
-    // ==========================================
-    // SECURITY FILTER CHAIN
-    // ==========================================
-
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http,
+            AuthenticationFilter authenticationFilter) throws Exception {
 
         http
-
-            // Disable CSRF
             .csrf(csrf -> csrf.disable())
-
-            // Enable CORS
             .cors(cors -> {})
-
-            // Authorization
             .authorizeHttpRequests(auth -> auth
-
-                // CORS preflight
-                .requestMatchers(
-                        HttpMethod.OPTIONS,
-                        "/**"
-                ).permitAll()
-
-                // Login
-                .requestMatchers(
-                        "/api/auth/login"
-                ).permitAll()
-
-                // Registration
-                .requestMatchers(
-                        "/api/users/register"
-                ).permitAll()
-
-                // Other requests
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers("/api/auth/login").permitAll()
+                .requestMatchers("/api/users/register").permitAll()
                 .anyRequest().permitAll()
             )
-
-            // Disable default login
-            .formLogin(
-                    form -> form.disable()
+            .addFilterBefore(
+                    authenticationFilter,
+                    UsernamePasswordAuthenticationFilter.class
             )
-
-            // Disable HTTP Basic
-            .httpBasic(
-                    basic -> basic.disable()
-            );
+            .formLogin(form -> form.disable())
+            .httpBasic(basic -> basic.disable());
 
         return http.build();
+    }
+
+    @Bean
+    public FilterRegistrationBean<AuthenticationFilter> disableServletFilterRegistration(
+            AuthenticationFilter authenticationFilter) {
+
+        FilterRegistrationBean<AuthenticationFilter> registration =
+                new FilterRegistrationBean<>(authenticationFilter);
+
+        registration.setEnabled(false);
+
+        return registration;
     }
 }

@@ -1,3 +1,4 @@
+
 package com.example.demo.filter;
 
 import java.io.IOException;
@@ -7,23 +8,21 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.example.demo.entity.Role;
 import com.example.demo.entity.Users;
 import com.example.demo.repository.userRepository;
 import com.example.demo.services.AuthService;
 
-import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Component
-public class AuthenticationFilter implements Filter {
+public class AuthenticationFilter extends OncePerRequestFilter {
 
     private static final Logger logger =
             LoggerFactory.getLogger(AuthenticationFilter.class);
@@ -31,320 +30,158 @@ public class AuthenticationFilter implements Filter {
     private final AuthService authService;
     private final userRepository userRepository;
 
-    // These endpoints do not require authentication
-    private static final String[] UNAUTHENTICATED_PATHS = {
-            "/api/users/register",
-            "/api/auth/login"
-    };
-
     public AuthenticationFilter(
             AuthService authService,
             userRepository userRepository) {
-
-        System.out.println("Filter Started.");
 
         this.authService = authService;
         this.userRepository = userRepository;
     }
 
     @Override
-    public void doFilter(
-            ServletRequest request,
-            ServletResponse response,
-            FilterChain chain)
-            throws IOException, ServletException {
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+
+        String path = request.getServletPath();
+
+        return request.getMethod().equalsIgnoreCase("OPTIONS")
+                || path.equals("/api/auth/login")
+                || path.equals("/api/users/register")
+                || path.equals("/error");
+    }
+
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain)
+            throws ServletException, IOException {
 
         try {
+            // 1. Get JWT from cookie
+            String token = getAuthTokenFromCookies(request);
 
-            executeFilterLogic(
-                    request,
-                    response,
-                    chain
-            );
-
-        } catch (Exception e) {
-
-            logger.error(
-                    "Unexpected error in AuthenticationFilter",
-                    e
-            );
-
-            sendErrorResponse(
-                    (HttpServletResponse) response,
-                    HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                    "Internal server error"
-            );
-        }
-    }
-
-    private void executeFilterLogic(
-            ServletRequest request,
-            ServletResponse response,
-            FilterChain chain)
-            throws IOException, ServletException {
-
-        HttpServletRequest httpRequest =
-                (HttpServletRequest) request;
-
-        HttpServletResponse httpResponse =
-                (HttpServletResponse) response;
-
-        String requestURI =
-                httpRequest.getRequestURI();
-
-        logger.info(
-                "Request URI: {}",
-                requestURI
-        );
-
-        // ==========================================
-        // 1. HANDLE OPTIONS / CORS PREFLIGHT
-        // ==========================================
-
-        if (httpRequest.getMethod()
-                .equalsIgnoreCase("OPTIONS")) {
-
-            chain.doFilter(
-                    request,
-                    response
-            );
-
-            return;
-        }
-
-        // ==========================================
-        // 2. ALLOW LOGIN AND REGISTRATION
-        // ==========================================
-
-        if (Arrays.asList(
-                UNAUTHENTICATED_PATHS
-        ).contains(requestURI)) {
-
-            chain.doFilter(
-                    request,
-                    response
-            );
-
-            return;
-        }
-
-        // ==========================================
-        // 3. DO NOT AUTHENTICATE /error
-        // ==========================================
-
-        if (requestURI.equals("/error")) {
-
-            chain.doFilter(
-                    request,
-                    response
-            );
-
-            return;
-        }
-
-        // ==========================================
-        // 4. GET JWT TOKEN FROM COOKIE
-        // ==========================================
-
-        String token =
-                getAuthTokenFromCookies(
-                        httpRequest
+            if (token == null || token.isBlank()) {
+                sendErrorResponse(
+                        response,
+                        HttpServletResponse.SC_UNAUTHORIZED,
+                        "Authentication required"
                 );
+                return;
+            }
 
-        if (token == null) {
+            // 2. Validate JWT
+            if (!authService.validateToken(token)) {
+                sendErrorResponse(
+                        response,
+                        HttpServletResponse.SC_UNAUTHORIZED,
+                        "Invalid or expired session"
+                );
+                return;
+            }
 
-            logger.warn(
-                    "No authToken cookie found"
+            // 3. Extract username
+            String username = authService.extractUsername(token);
+
+            // 4. Find user
+            Optional<Users> userOptional =
+                    userRepository.findByUsername(username);
+
+            if (userOptional.isEmpty()) {
+                sendErrorResponse(
+                        response,
+                        HttpServletResponse.SC_UNAUTHORIZED,
+                        "User not found"
+                );
+                return;
+            }
+
+            Users authenticatedUser = userOptional.get();
+            Role role = authenticatedUser.getRole();
+
+            if (role == null) {
+                sendErrorResponse(
+                        response,
+                        HttpServletResponse.SC_FORBIDDEN,
+                        "Invalid user role"
+                );
+                return;
+            }
+
+            // 5. Admin authorization
+            String path = request.getServletPath();
+
+            if (path.startsWith("/admin/")
+                    && role != Role.ADMIN) {
+
+                sendErrorResponse(
+                        response,
+                        HttpServletResponse.SC_FORBIDDEN,
+                        "Admin access required"
+                );
+                return;
+            }
+
+            // 6. API authorization
+            if (path.startsWith("/api/")
+                    && role != Role.CUSTOMER
+                    && role != Role.ADMIN) {
+
+                sendErrorResponse(
+                        response,
+                        HttpServletResponse.SC_FORBIDDEN,
+                        "Invalid user role"
+                );
+                return;
+            }
+
+            // 7. Attach authenticated user
+            request.setAttribute(
+                    "authenticatedUser",
+                    authenticatedUser
             );
+
+            // 8. Continue request
+            filterChain.doFilter(request, response);
+
+        } catch (RuntimeException e) {
+
+            logger.error("Authentication filter processing failed");
 
             sendErrorResponse(
-                    httpResponse,
-                    HttpServletResponse.SC_UNAUTHORIZED,
-                    "Unauthorized: Missing token"
+                    response,
+                    HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                    "Authentication processing failed"
             );
-
-            return;
         }
-
-        System.out.println("TOKEN FOUND");
-
-        // ==========================================
-        // 5. VALIDATE JWT TOKEN
-        // ==========================================
-
-        boolean validToken =
-                authService.validateToken(token);
-
-        if (!validToken) {
-
-            logger.warn(
-                    "Invalid JWT token"
-            );
-
-            sendErrorResponse(
-                    httpResponse,
-                    HttpServletResponse.SC_UNAUTHORIZED,
-                    "Unauthorized: Invalid token"
-            );
-
-            return;
-        }
-
-        System.out.println("TOKEN VALID");
-
-        // ==========================================
-        // 6. EXTRACT USERNAME
-        // ==========================================
-
-        String username =
-                authService.extractUsername(token);
-
-        System.out.println(
-                "USERNAME: " + username
-        );
-
-        // ==========================================
-        // 7. FIND USER
-        // ==========================================
-
-        Optional<Users> userOptional =
-                userRepository.findByUsername(username);
-
-        if (userOptional.isEmpty()) {
-
-            sendErrorResponse(
-                    httpResponse,
-                    HttpServletResponse.SC_UNAUTHORIZED,
-                    "Unauthorized: User not found"
-            );
-
-            return;
-        }
-
-        // ==========================================
-        // 8. GET AUTHENTICATED USER
-        // ==========================================
-
-        Users authenticatedUser =
-                userOptional.get();
-
-        Role role =
-                authenticatedUser.getRole();
-
-        logger.info(
-                "Authenticated User: {}, Role: {}",
-                authenticatedUser.getUsername(),
-                role
-        );
-
-       
-     // ==========================================
-     // 9. ADMIN AUTHORIZATION
-     // ==========================================
-
-     if (requestURI.startsWith("/admin/")
-             && role != Role.ADMIN) {
-
-         sendErrorResponse(
-                 httpResponse,
-                 HttpServletResponse.SC_FORBIDDEN,
-                 "Forbidden: Admin access required"
-         );
-
-         return;
-     }
-
-     // ==========================================
-     // 10. CUSTOMER / NORMAL API AUTHORIZATION
-     // ==========================================
-
-     // Allow both CUSTOMER and ADMIN to access /api endpoints
-     if (requestURI.startsWith("/api/")
-             && role != Role.CUSTOMER
-             && role != Role.ADMIN) {
-
-         sendErrorResponse(
-                 httpResponse,
-                 HttpServletResponse.SC_FORBIDDEN,
-                 "Forbidden: Invalid user role"
-         );
-
-         return;
-     }
-        // ==========================================
-        // 11. ATTACH USER TO REQUEST
-        // ==========================================
-
-        httpRequest.setAttribute(
-                "authenticatedUser",
-                authenticatedUser
-        );
-
-        System.out.println(
-                "========== AUTHENTICATION PASSED =========="
-        );
-
-        // ==========================================
-        // 12. CONTINUE TO CONTROLLER
-        // ==========================================
-
-        chain.doFilter(
-                request,
-                response
-        );
     }
-
-    // ==============================================
-    // GET JWT TOKEN FROM COOKIE
-    // ==============================================
 
     private String getAuthTokenFromCookies(
             HttpServletRequest request) {
 
-        Cookie[] cookies =
-                request.getCookies();
+        Cookie[] cookies = request.getCookies();
 
-        if (cookies != null) {
-
-            return Arrays.stream(cookies)
-
-                    .filter(cookie ->
-                            "authToken"
-                                    .equals(
-                                            cookie.getName()
-                                    )
-                    )
-
-                    .map(Cookie::getValue)
-
-                    .findFirst()
-
-                    .orElse(null);
+        if (cookies == null) {
+            return null;
         }
 
-        return null;
+        return Arrays.stream(cookies)
+                .filter(cookie -> "authToken".equals(cookie.getName()))
+                .map(Cookie::getValue)
+                .findFirst()
+                .orElse(null);
     }
-
-    // ==============================================
-    // ERROR RESPONSE
-    // ==============================================
 
     private void sendErrorResponse(
             HttpServletResponse response,
             int statusCode,
-            String message)
-            throws IOException {
+            String message) throws IOException {
 
         response.setStatus(statusCode);
-
-        response.setContentType(
-                "application/json"
-        );
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
 
         response.getWriter().write(
-                "{\"error\":\""
-                        + message
-                        + "\"}"
+                "{\"error\":\"" + message + "\"}"
         );
     }
 }

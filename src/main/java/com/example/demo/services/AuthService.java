@@ -1,14 +1,16 @@
+
 package com.example.demo.services;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.demo.entity.JWTToken;
@@ -23,39 +25,46 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class AuthService {
 
-    private final Key SIGNING_KEY;
-
-    private final userRepository UserRepository;
+    private final Key signingKey;
+    private final userRepository userRepository;
     private final JWTTokenRepository jwtTokenRepository;
-    private final BCryptPasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
+    private final long jwtExpiration;
 
-    // Injecting jwt.secret from properties file
-    @Autowired
     public AuthService(
-            userRepository UserRepository,
+            userRepository userRepository,
             JWTTokenRepository jwtTokenRepository,
-            @Value("${jwt.secret}") String jwtSecret) {
+            PasswordEncoder passwordEncoder,
+            @Value("${jwt.secret}") String jwtSecret,
+            @Value("${jwt.expiration:3600000}") long jwtExpiration) {
 
-        this.UserRepository = UserRepository;
-        this.jwtTokenRepository = jwtTokenRepository;
-        this.passwordEncoder = new BCryptPasswordEncoder();
-
-        // Ensure the key length is at least 64 bytes
-        if (jwtSecret.getBytes(StandardCharsets.UTF_8).length < 64) {
+        if (jwtSecret == null ||
+                jwtSecret.getBytes(StandardCharsets.UTF_8).length < 64) {
             throw new IllegalArgumentException(
-                    "JWT_SECRET in application.properties must be at least 64 bytes long"
+                    "JWT secret must be at least 64 bytes long"
             );
         }
 
-        this.SIGNING_KEY =
-                Keys.hmacShaKeyFor(
-                        jwtSecret.getBytes(StandardCharsets.UTF_8)
-                );
+        if (jwtExpiration <= 0) {
+            throw new IllegalArgumentException(
+                    "JWT expiration must be greater than zero"
+            );
+        }
+
+        this.userRepository = userRepository;
+        this.jwtTokenRepository = jwtTokenRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtExpiration = jwtExpiration;
+
+        this.signingKey = Keys.hmacShaKeyFor(
+                jwtSecret.getBytes(StandardCharsets.UTF_8)
+        );
     }
 
+    // AUTHENTICATE USER
     public Users authenticate(String username, String password) {
 
-        Users user = UserRepository.findByUsername(username)
+        Users user = userRepository.findByUsername(username)
                 .orElseThrow(() ->
                         new RuntimeException("Invalid username or password"));
 
@@ -65,101 +74,114 @@ public class AuthService {
 
         return user;
     }
+
+    // GENERATE OR REUSE JWT
     public String generateToken(Users user) {
 
-        String token;
-
-        LocalDateTime now = LocalDateTime.now();
-
         JWTToken existingToken =
-                jwtTokenRepository.findByUserId(user. getUser_id());
+                jwtTokenRepository.findByUserId(user.getUser_id());
 
-        if (existingToken != null &&
-                now.isBefore(existingToken.getExpires_at())) {
+        if (existingToken != null) {
 
-            token = existingToken.getToken();
+            boolean databaseTokenValid =
+                    existingToken.getExpires_at().isAfter(LocalDateTime.now());
 
-        } else {
+            if (databaseTokenValid &&
+                    validateToken(existingToken.getToken())) {
 
-            token = generateNewToken(user);
-
-            if (existingToken != null) {
-                jwtTokenRepository.delete(existingToken);
+                return existingToken.getToken();
             }
 
-            saveToken(user, token);
+            jwtTokenRepository.delete(existingToken);
         }
+
+        Instant issuedAt = Instant.now();
+        Instant expiration = issuedAt.plusMillis(jwtExpiration);
+
+        String token = Jwts.builder()
+                .setSubject(user.getUsername())
+                .claim("role", user.getRole().name())
+                .setIssuedAt(Date.from(issuedAt))
+                .setExpiration(Date.from(expiration))
+                .signWith(signingKey, SignatureAlgorithm.HS512)
+                .compact();
+
+        saveToken(user, token, expiration);
 
         return token;
     }
 
-    private String generateNewToken(Users user) {
-
-        return Jwts.builder()
-                .setSubject(user.getUsername())
-                .claim("role", user.getRole().name())
-                .setIssuedAt(new Date())
-                .setExpiration(
-                        new Date(System.currentTimeMillis() + 3600000)
-                ) // 1 hour
-                .signWith(SIGNING_KEY, SignatureAlgorithm.HS512)
-                .compact();
-    }
-    
-    private void saveToken(Users user, String token) {
+    // SAVE TOKEN IN DATABASE
+    private void saveToken(
+            Users user,
+            String token,
+            Instant expiration) {
 
         JWTToken jwtToken = new JWTToken();
 
         jwtToken.setToken(token);
-        jwtToken.setUser_id(user.getUser_id());   
+        jwtToken.setUser_id(user.getUser_id());
+        jwtToken.setCreated_at(
+                LocalDateTime.ofInstant(
+                        Instant.now(),
+                        ZoneId.systemDefault()
+                )
+        );
 
-        jwtToken.setCreated_at(LocalDateTime.now());
-        jwtToken.setExpires_at(LocalDateTime.now().plusHours(1));
+        jwtToken.setExpires_at(
+                LocalDateTime.ofInstant(
+                        expiration,
+                        ZoneId.systemDefault()
+                )
+        );
 
         jwtTokenRepository.save(jwtToken);
     }
 
+    // VALIDATE JWT
     public boolean validateToken(String token) {
+
         try {
-            System.err.println("VALIDATING TOKEN...");
-
-            // Parse and validate the token
-            Jwts.parserBuilder()
-                .setSigningKey(SIGNING_KEY)
-                .build()
-                .parseClaimsJws(token);
-
-            // Check if the token exists in the database and is not expired
-            Optional<JWTToken> jwtToken = jwtTokenRepository.findByToken(token);
-
-            if (jwtToken.isPresent()) {
-                System.err.println("Token Expiry: " + jwtToken.get().getExpires_at());
-                System.err.println("Current Time: " + LocalDateTime.now());
-                return jwtToken.get().getExpires_at().isAfter(LocalDateTime.now());
+            if (token == null || token.isBlank()) {
+                return false;
             }
 
-            return false;
+            // Verify signature and JWT expiration
+            Jwts.parserBuilder()
+                    .setSigningKey(signingKey)
+                    .build()
+                    .parseClaimsJws(token);
+
+            // Check database session and expiration
+            Optional<JWTToken> jwtToken =
+                    jwtTokenRepository.findByToken(token);
+
+            return jwtToken.isPresent()
+                    && jwtToken.get().getExpires_at()
+                            .isAfter(LocalDateTime.now());
+
         } catch (Exception e) {
-            System.err.println("Token validation failed: " + e.getMessage());
             return false;
         }
     }
 
+    // EXTRACT USERNAME
     public String extractUsername(String token) {
+
         return Jwts.parserBuilder()
-            .setSigningKey(SIGNING_KEY)
-            .build()
-            .parseClaimsJws(token)
-            .getBody()
-            .getSubject();
-	
-	}
+                .setSigningKey(signingKey)
+                .build()
+                .parseClaimsJws(token)
+                .getBody()
+                .getSubject();
+    }
+
+    // LOGOUT / REVOKE TOKEN
     public void logout(String token) {
 
-        Optional<JWTToken> jwtToken = jwtTokenRepository.findByToken(token);
+        Optional<JWTToken> jwtToken =
+                jwtTokenRepository.findByToken(token);
 
-        if (jwtToken.isPresent()) {
-            jwtTokenRepository.delete(jwtToken.get());
-        }
+        jwtToken.ifPresent(jwtTokenRepository::delete);
     }
 }
