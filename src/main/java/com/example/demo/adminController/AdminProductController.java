@@ -188,7 +188,9 @@ public class AdminProductController {
 
             return ResponseEntity.ok(updatedProduct);
 
-        } catch (IllegalArgumentException e) {
+               } catch (IllegalArgumentException e) {
+
+            e.printStackTrace();
 
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
@@ -196,9 +198,11 @@ public class AdminProductController {
 
         } catch (Exception e) {
 
+            e.printStackTrace();
+
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Something went wrong");
+                    .body(e.getMessage());
         }
     }
 
@@ -226,15 +230,19 @@ public class AdminProductController {
 
         } catch (IllegalArgumentException e) {
 
+            e.printStackTrace();
+
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
                     .body(e.getMessage());
 
         } catch (Exception e) {
 
+            e.printStackTrace();
+
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Something went wrong");
+                    .body(e.getMessage());
         }
     }
 

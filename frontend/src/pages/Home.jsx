@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -14,56 +15,51 @@ function Home() {
 
     const [user, setUser] = useState(null);
     const [loggingOut, setLoggingOut] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
 
-
-    // =====================================================
     // LOAD PROFILE
-    // =====================================================
-
     useEffect(() => {
 
         const loadProfile = async () => {
-
             try {
-
                 const data = await getProfile();
-
                 setUser(data);
-
             } catch (error) {
-
-                console.error(
-                    "Profile loading failed:",
-                    error
-                );
-
+                console.error("Profile loading failed:", error);
             }
-
         };
 
         loadProfile();
 
     }, []);
 
+    // HOME SEARCH
+    const handleSearch = (e) => {
+        e.preventDefault();
 
-    // =====================================================
+        const keyword = searchTerm.trim();
+
+        if (!keyword) return;
+
+        navigate(`/products?search=${encodeURIComponent(keyword)}`);
+    };
+
+    // EXPLORE CATEGORIES
+    const handleExploreCategories = () => {
+        document.getElementById("categories")
+            ?.scrollIntoView({ behavior: "smooth" });
+    };
+
     // LOGOUT
-    // =====================================================
-
     const handleLogout = async () => {
 
-        if (loggingOut) {
-            return;
-        }
+        if (loggingOut) return;
 
-        const confirmLogout =
-            window.confirm(
-                "Are you sure you want to logout?"
-            );
+        const confirmLogout = window.confirm(
+            "Are you sure you want to logout?"
+        );
 
-        if (!confirmLogout) {
-            return;
-        }
+        if (!confirmLogout) return;
 
         try {
 
@@ -73,20 +69,15 @@ function Home() {
 
             alert("Logout successful!");
 
-            // Remove user information from frontend
             setUser(null);
 
-            // Redirect to login
             navigate("/login", {
                 replace: true
             });
 
         } catch (error) {
 
-            console.error(
-                "Logout failed:",
-                error
-            );
+            console.error("Logout failed:", error);
 
             alert(
                 error.message ||
@@ -94,41 +85,43 @@ function Home() {
             );
 
         } finally {
-
             setLoggingOut(false);
         }
     };
-
 
     return (
 
         <div className="home-page">
 
-            {/* ================= NAVBAR ================= */}
+            {/* NAVBAR */}
 
             <nav className="navbar">
 
-                <Link
-                    to="/home"
-                    className="logo"
-                >
+                <Link to="/home" className="logo">
                     Shop<span>Sphere</span>
                 </Link>
 
+                {/* HOME SEARCH */}
 
-                <div className="search-box">
+                <form
+                    className="search-box"
+                    onSubmit={handleSearch}
+                >
 
                     <input
                         type="text"
                         placeholder="Search products..."
+                        value={searchTerm}
+                        onChange={(e) =>
+                            setSearchTerm(e.target.value)
+                        }
                     />
 
-                    <button>
+                    <button type="submit">
                         🔍
                     </button>
 
-                </div>
-
+                </form>
 
                 <div className="nav-links">
 
@@ -148,18 +141,12 @@ function Home() {
                         📦 My Orders
                     </Link>
 
-
-                    {/* USERNAME */}
-
-                   <Link
-    to="/profile"
-    className="user-name"
->
-    👤 {user?.username || "User"}
-</Link>
-
-
-                    {/* LOGOUT */}
+                    <Link
+                        to="/profile"
+                        className="user-name"
+                    >
+                        👤 {user?.username || "User"}
+                    </Link>
 
                     <button
                         className="logout-btn"
@@ -176,8 +163,7 @@ function Home() {
 
             </nav>
 
-
-            {/* ================= HERO ================= */}
+            {/* HERO */}
 
             <section className="hero-section">
 
@@ -212,6 +198,7 @@ function Home() {
 
                         <button
                             className="explore-button"
+                            onClick={handleExploreCategories}
                         >
                             Explore Categories
                         </button>
@@ -219,7 +206,6 @@ function Home() {
                     </div>
 
                 </div>
-
 
                 <div className="hero-visual">
 
@@ -231,11 +217,9 @@ function Home() {
 
                     </div>
 
-
                     <div className="floating-card card-one">
                         ⭐ 4.9 Rating
                     </div>
-
 
                     <div className="floating-card card-two">
                         🚚 Fast Delivery
@@ -245,104 +229,70 @@ function Home() {
 
             </section>
 
-
-            {/* ================= BENEFITS ================= */}
+            {/* BENEFITS */}
 
             <section className="benefits">
 
                 <div className="benefit">
 
-                    <div className="benefit-icon">
-                        🚚
-                    </div>
+                    <div className="benefit-icon">🚚</div>
 
                     <div>
-                        <h3>
-                            Free Delivery
-                        </h3>
-
-                        <p>
-                            On orders above ₹499
-                        </p>
+                        <h3>Free Delivery</h3>
+                        <p>On orders above ₹499</p>
                     </div>
 
                 </div>
 
-
                 <div className="benefit">
 
-                    <div className="benefit-icon">
-                        🔒
-                    </div>
+                    <div className="benefit-icon">🔒</div>
 
                     <div>
-                        <h3>
-                            Secure Payment
-                        </h3>
-
-                        <p>
-                            100% secure checkout
-                        </p>
+                        <h3>Secure Payment</h3>
+                        <p>100% secure checkout</p>
                     </div>
 
                 </div>
 
-
                 <div className="benefit">
 
-                    <div className="benefit-icon">
-                        ↩️
-                    </div>
+                    <div className="benefit-icon">↩️</div>
 
                     <div>
-                        <h3>
-                            Easy Returns
-                        </h3>
-
-                        <p>
-                            Simple return process
-                        </p>
+                        <h3>Easy Returns</h3>
+                        <p>Simple return process</p>
                     </div>
 
                 </div>
 
-
                 <div className="benefit">
 
-                    <div className="benefit-icon">
-                        💬
-                    </div>
+                    <div className="benefit-icon">💬</div>
 
                     <div>
-                        <h3>
-                            24/7 Support
-                        </h3>
-
-                        <p>
-                            We're here to help
-                        </p>
+                        <h3>24/7 Support</h3>
+                        <p>We're here to help</p>
                     </div>
 
                 </div>
 
             </section>
 
+            {/* CATEGORIES */}
 
-            {/* ================= CATEGORIES ================= */}
-
-            <section className="categories-section">
+            <section
+                className="categories-section"
+                id="categories"
+            >
 
                 <div className="section-heading">
 
                     <div>
 
-                        <p>
-                            EXPLORE
-                        </p>
+                        <p>EXPLORE</p>
 
-                        <h2>
-                            Shop by Category
-                        </h2>
+                        <h2>Shop by Category</h2>
 
                     </div>
 
@@ -352,11 +302,10 @@ function Home() {
 
                 </div>
 
-
                 <div className="category-grid">
 
                     <Link
-                        to="/products?category=Electronics"
+                        to="/products?category=1"
                         className="category-card electronics"
                     >
 
@@ -364,19 +313,14 @@ function Home() {
                             💻
                         </div>
 
-                        <h3>
-                            Electronics
-                        </h3>
+                        <h3>Electronics</h3>
 
-                        <p>
-                            Latest gadgets & devices
-                        </p>
+                        <p>Latest gadgets & devices</p>
 
                     </Link>
 
-
                     <Link
-                        to="/products?category=Fashion"
+                        to="/products?category=2"
                         className="category-card fashion"
                     >
 
@@ -384,19 +328,14 @@ function Home() {
                             👕
                         </div>
 
-                        <h3>
-                            Fashion
-                        </h3>
+                        <h3>Fashion</h3>
 
-                        <p>
-                            Style for every occasion
-                        </p>
+                        <p>Style for every occasion</p>
 
                     </Link>
 
-
                     <Link
-                        to="/products?category=Home"
+                        to="/products?category=4"
                         className="category-card home-category"
                     >
 
@@ -404,19 +343,14 @@ function Home() {
                             🏠
                         </div>
 
-                        <h3>
-                            Home & Living
-                        </h3>
+                        <h3>Home & Living</h3>
 
-                        <p>
-                            Make your space beautiful
-                        </p>
+                        <p>Make your space beautiful</p>
 
                     </Link>
 
-
                     <Link
-                        to="/products?category=Beauty"
+                        to="/products?category=5"
                         className="category-card beauty"
                     >
 
@@ -424,13 +358,9 @@ function Home() {
                             ✨
                         </div>
 
-                        <h3>
-                            Beauty
-                        </h3>
+                        <h3>Beauty</h3>
 
-                        <p>
-                            Care & beauty essentials
-                        </p>
+                        <p>Care & beauty essentials</p>
 
                     </Link>
 
@@ -438,20 +368,15 @@ function Home() {
 
             </section>
 
-
-            {/* ================= FEATURED ================= */}
+            {/* FEATURED */}
 
             <section className="featured-section">
 
                 <div className="featured-text">
 
-                    <p>
-                        SHOP SMART
-                    </p>
+                    <p>SHOP SMART</p>
 
-                    <h2>
-                        Find What You Love.
-                    </h2>
+                    <h2>Find What You Love.</h2>
 
                     <p>
                         Browse our collection and discover
@@ -467,15 +392,13 @@ function Home() {
 
                 </div>
 
-
                 <div className="featured-icon">
                     🛒
                 </div>
 
             </section>
 
-
-            {/* ================= FOOTER ================= */}
+            {/* FOOTER */}
 
             <footer>
 

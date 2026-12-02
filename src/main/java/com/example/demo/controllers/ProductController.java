@@ -1,4 +1,3 @@
-
 package com.example.demo.controllers;
 
 import java.util.ArrayList;
@@ -6,7 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,8 +21,11 @@ import jakarta.servlet.http.HttpServletRequest;
 @RequestMapping("/api/products")
 public class ProductController {
 
-    @Autowired
-    private ProductService productService;
+    private final ProductService productService;
+
+    public ProductController(ProductService productService) {
+        this.productService = productService;
+    }
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> getProducts(
@@ -54,6 +55,7 @@ public class ProductController {
             List<Map<String, Object>> productList = new ArrayList<>();
 
             for (Product product : products) {
+
                 Map<String, Object> productDetails = new HashMap<>();
 
                 productDetails.put("product_id", product.getProductId());
@@ -62,8 +64,25 @@ public class ProductController {
                 productDetails.put("price", product.getPrice());
                 productDetails.put("stock", product.getStock());
 
+                // FIX: Include category ID for frontend filtering
+                productDetails.put(
+                        "category_id",
+                        product.getCategory() != null
+                                ? product.getCategory().getCategoryId()
+                                : null
+                );
+
+                productDetails.put(
+                        "category_name",
+                        product.getCategory() != null
+                                ? product.getCategory().getCategoryName()
+                                : null
+                );
+
                 List<String> images =
-                        productService.getProductImages(product.getProductId());
+                        productService.getProductImages(
+                                product.getProductId()
+                        );
 
                 productDetails.put("images", images);
 
@@ -75,6 +94,7 @@ public class ProductController {
             return ResponseEntity.ok(response);
 
         } catch (RuntimeException e) {
+
             return ResponseEntity.internalServerError()
                     .body(Map.of("error", "Unable to fetch products"));
         }

@@ -1,11 +1,12 @@
+
 package com.example.demo.adminService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.demo.entity.Category;
 import com.example.demo.entity.Product;
@@ -31,11 +32,11 @@ public class AdminProductService {
         this.categoryRepository = categoryRepository;
     }
 
-
     // =====================================================
     // ADD PRODUCT
     // =====================================================
 
+    @Transactional
     public Product addProductWithImage(
             String name,
             String description,
@@ -44,56 +45,47 @@ public class AdminProductService {
             Integer categoryId,
             String imageUrl) {
 
-        // Validate category
-        Optional<Category> category =
-                categoryRepository.findById(categoryId);
+        // Validate inputs
+        validateProductDetails(name, price, stock, imageUrl);
 
-        if (category.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Invalid category ID"
-            );
-        }
+        // Validate category
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Invalid category ID")
+                );
 
         // Create product
         Product product = new Product();
 
-        product.setName(name);
+        product.setName(name.trim());
         product.setDescription(description);
         product.setPrice(BigDecimal.valueOf(price));
         product.setStock(stock);
-        product.setCategory(category.get());
+        product.setCategory(category);
 
-        product.setCreatedAt(LocalDateTime.now());
-        product.setUpdatedAt(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
 
-        Product savedProduct =
-                productRepository.save(product);
+        product.setCreatedAt(now);
+        product.setUpdatedAt(now);
 
+        Product savedProduct = productRepository.save(product);
 
-        // Create product image
-        if (imageUrl == null || imageUrl.trim().isEmpty()) {
-
-            throw new IllegalArgumentException(
-                    "Product image URL cannot be empty"
-            );
-        }
-
-        ProductImage productImage =
-                new ProductImage();
+        // Save product image
+        ProductImage productImage = new ProductImage();
 
         productImage.setProduct(savedProduct);
-        productImage.setImageUrl(imageUrl);
+        productImage.setImageUrl(imageUrl.trim());
 
         productImageRepository.save(productImage);
 
         return savedProduct;
     }
 
-
     // =====================================================
     // UPDATE PRODUCT
     // =====================================================
 
+    @Transactional
     public Product updateProduct(
             Integer productId,
             String name,
@@ -103,142 +95,124 @@ public class AdminProductService {
             Integer categoryId,
             String imageUrl) {
 
-        // -------------------------------------------------
-        // Find product
-        // -------------------------------------------------
+        // Validate inputs before modifying database
+        validateProductDetails(name, price, stock, imageUrl);
 
-        Optional<Product> productOptional =
-                productRepository.findById(productId);
+        // Find existing product
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Product not found")
+                );
 
-        if (productOptional.isEmpty()) {
-
-            throw new IllegalArgumentException(
-                    "Product not found"
-            );
-        }
-
-        Product product =
-                productOptional.get();
-
-
-        // -------------------------------------------------
         // Validate category
-        // -------------------------------------------------
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Invalid category ID")
+                );
 
-        Optional<Category> category =
-                categoryRepository.findById(categoryId);
+        LocalDateTime now = LocalDateTime.now();
 
-        if (category.isEmpty()) {
-
-            throw new IllegalArgumentException(
-                    "Invalid category ID"
-            );
+        // Preserve original creation timestamp.
+        // Repair it only if the existing database value is NULL.
+        if (product.getCreatedAt() == null) {
+            product.setCreatedAt(now);
         }
 
-
-        // -------------------------------------------------
         // Update product details
-        // -------------------------------------------------
-
-        product.setName(name);
-
+        product.setName(name.trim());
         product.setDescription(description);
-
-        product.setPrice(
-                BigDecimal.valueOf(price)
-        );
-
+        product.setPrice(BigDecimal.valueOf(price));
         product.setStock(stock);
+        product.setCategory(category);
+        product.setUpdatedAt(now);
 
-        product.setCategory(
-                category.get()
-        );
-
-        product.setUpdatedAt(
-                LocalDateTime.now()
-        );
-
-
-        // -------------------------------------------------
         // Save updated product
-        // -------------------------------------------------
+        Product updatedProduct = productRepository.save(product);
 
-        Product updatedProduct =
-                productRepository.save(product);
+        // Delete old product images
+        productImageRepository.deleteByProductId(productId);
 
-
-        // -------------------------------------------------
-        // Update image
-        // -------------------------------------------------
-
-        if (imageUrl == null ||
-                imageUrl.trim().isEmpty()) {
-
-            throw new IllegalArgumentException(
-                    "Product image URL cannot be empty"
-            );
-        }
-
-
-        /*
-         * We delete the existing image and create
-         * the updated image.
-         */
-
-        productImageRepository
-                .deleteByProductId(productId);
-
-
-        ProductImage productImage =
-                new ProductImage();
+        // Save updated image
+        ProductImage productImage = new ProductImage();
 
         productImage.setProduct(updatedProduct);
-
-        productImage.setImageUrl(imageUrl);
+        productImage.setImageUrl(imageUrl.trim());
 
         productImageRepository.save(productImage);
-
 
         return updatedProduct;
     }
 
- // =====================================================
- // GET PRODUCT BY ID
- // =====================================================
+    // =====================================================
+    // VALIDATE PRODUCT DETAILS
+    // =====================================================
 
- public Product getProductById(Integer productId) {
+    private void validateProductDetails(
+            String name,
+            Double price,
+            Integer stock,
+            String imageUrl) {
 
-     return productRepository.findById(productId)
-             .orElseThrow(
-                     () -> new IllegalArgumentException(
-                             "Product not found"
-                     )
-             );
- }
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Product name cannot be empty"
+            );
+        }
+
+        if (price == null || !Double.isFinite(price) || price < 0) {
+            throw new IllegalArgumentException(
+                    "Invalid product price"
+            );
+        }
+
+        if (stock == null || stock < 0) {
+            throw new IllegalArgumentException(
+                    "Invalid product stock"
+            );
+        }
+
+        if (imageUrl == null || imageUrl.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Product image URL cannot be empty"
+            );
+        }
+    }
+
+    // =====================================================
+    // GET PRODUCT BY ID
+    // =====================================================
+
+    public Product getProductById(Integer productId) {
+
+        return productRepository.findById(productId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Product not found")
+                );
+    }
+
     // =====================================================
     // DELETE PRODUCT
     // =====================================================
 
-    public void deleteProduct(Integer productId) {
 
-        // Check product
-        if (!productRepository.existsById(productId)) {
+@Transactional
+public void deleteProduct(Integer productId) {
 
-            throw new IllegalArgumentException(
-                    "Product not found"
-            );
-        }
-
-
-        // Delete associated images
-        productImageRepository
-                .deleteByProductId(productId);
-
-
-        // Delete product
-        productRepository.deleteById(productId);
+    // Check whether product exists
+    if (!productRepository.existsById(productId)) {
+        throw new IllegalArgumentException("Product not found");
     }
 
+    // Delete associated product images first
+    productImageRepository.deleteByProductId(productId);
+
+    // Direct JPQL bulk delete
+    int deleted = productRepository.deleteProductDirectly(productId);
+
+    if (deleted == 0) {
+        throw new IllegalStateException("Product could not be deleted");
+    }
+}
 
     // =====================================================
     // GET ALL PRODUCTS

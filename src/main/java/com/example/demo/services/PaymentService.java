@@ -1,4 +1,3 @@
-
 package com.example.demo.services;
 
 import java.math.BigDecimal;
@@ -8,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -20,9 +20,11 @@ import com.example.demo.entity.CartItem;
 import com.example.demo.entity.Order;
 import com.example.demo.entity.OrderItem;
 import com.example.demo.entity.OrderStatus;
+import com.example.demo.entity.Product;
 import com.example.demo.repository.CartRepository;
 import com.example.demo.repository.OrderItemRepository;
 import com.example.demo.repository.OrderRepository;
+import com.example.demo.repository.ProductRepository;
 import com.razorpay.Payment;
 import com.razorpay.RazorpayClient;
 import com.razorpay.Utils;
@@ -42,18 +44,21 @@ public class PaymentService {
     private final CartRepository cartRepository;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
+    private final ProductRepository productRepository;
 
     public PaymentService(
             CartRepository cartRepository,
             OrderRepository orderRepository,
-            OrderItemRepository orderItemRepository) {
+            OrderItemRepository orderItemRepository,
+            ProductRepository productRepository) {
 
         this.cartRepository = cartRepository;
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
+        this.productRepository = productRepository;
     }
 
-    // CREATE RAZORPAY ORDER
+    // CREATE RAZORPAY ORDER FOR CART
 
     @Transactional
     public Map<String, Object> createOrder(int userId) throws Exception {
@@ -66,10 +71,7 @@ public class PaymentService {
         }
 
         BigDecimal totalAmount = BigDecimal.ZERO;
-
         List<OrderItem> orderItems = new ArrayList<>();
-
-        // Calculate amount using database product prices
 
         for (CartItem cartItem : cartItems) {
 
@@ -80,19 +82,23 @@ public class PaymentService {
                         "Invalid cart quantity");
             }
 
-            BigDecimal price =
-                    cartItem.getProduct().getPrice();
+            Product product = cartItem.getProduct();
+
+            if (product.getStock() == null ||
+                    quantity > product.getStock()) {
+                throw new IllegalArgumentException(
+                        "Insufficient stock for " + product.getName());
+            }
+
+            BigDecimal price = product.getPrice();
 
             if (price == null ||
                     price.compareTo(BigDecimal.ZERO) <= 0) {
-
                 throw new IllegalArgumentException(
                         "Invalid product price");
             }
 
-            price = price.setScale(
-                    2,
-                    RoundingMode.UNNECESSARY);
+            price = price.setScale(2, RoundingMode.UNNECESSARY);
 
             BigDecimal itemTotal =
                     price.multiply(BigDecimal.valueOf(quantity));
@@ -100,27 +106,79 @@ public class PaymentService {
             totalAmount = totalAmount.add(itemTotal);
 
             OrderItem orderItem = new OrderItem();
-
-            orderItem.setProductId(
-                    cartItem.getProduct().getProductId());
-
+            orderItem.setProductId(product.getProductId());
             orderItem.setQuantity(quantity);
-
             orderItem.setPricePerUnit(price);
-
             orderItem.setTotalPrice(itemTotal);
 
             orderItems.add(orderItem);
         }
 
+        return createRazorpayOrder(userId, totalAmount, orderItems);
+    }
+
+    // BUY NOW - CREATE ORDER FOR ONE PRODUCT ONLY
+
+    @Transactional
+    public Map<String, Object> createBuyNowOrder(
+            int userId,
+            int productId,
+            int quantity) throws Exception {
+
+        if (quantity <= 0) {
+            throw new IllegalArgumentException(
+                    "Quantity must be greater than zero");
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Product not found"));
+
+        if (product.getStock() == null ||
+                quantity > product.getStock()) {
+            throw new IllegalArgumentException(
+                    "Insufficient stock available");
+        }
+
+        BigDecimal price = product.getPrice();
+
+        if (price == null ||
+                price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid product price");
+        }
+
+        price = price.setScale(2, RoundingMode.UNNECESSARY);
+
+        BigDecimal totalAmount =
+                price.multiply(BigDecimal.valueOf(quantity));
+
+        OrderItem orderItem = new OrderItem();
+
+        orderItem.setProductId(product.getProductId());
+        orderItem.setQuantity(quantity);
+        orderItem.setPricePerUnit(price);
+        orderItem.setTotalPrice(totalAmount);
+
+        List<OrderItem> orderItems = new ArrayList<>();
+        orderItems.add(orderItem);
+
+        return createRazorpayOrder(userId, totalAmount, orderItems);
+    }
+
+    // SHARED RAZORPAY ORDER CREATION
+
+    private Map<String, Object> createRazorpayOrder(
+            int userId,
+            BigDecimal totalAmount,
+            List<OrderItem> orderItems) throws Exception {
+
         totalAmount = totalAmount.setScale(
-                2,
-                RoundingMode.UNNECESSARY);
+                2, RoundingMode.UNNECESSARY);
 
         int amountInPaise =
                 totalAmount.movePointRight(2).intValueExact();
-
-        // Create Razorpay order
 
         RazorpayClient razorpayClient =
                 new RazorpayClient(
@@ -131,15 +189,17 @@ public class PaymentService {
 
         razorpayRequest.put("amount", amountInPaise);
         razorpayRequest.put("currency", "INR");
-        razorpayRequest.put("receipt", "user_" + userId);
+        razorpayRequest.put(
+                "receipt",
+                "user_" + userId + "_" +
+                        UUID.randomUUID().toString().substring(0, 8)
+        );
 
         com.razorpay.Order razorpayOrder =
                 razorpayClient.orders.create(razorpayRequest);
 
         String razorpayOrderId =
                 razorpayOrder.get("id").toString();
-
-        // Save order in database
 
         Order order = new Order();
 
@@ -152,15 +212,11 @@ public class PaymentService {
 
         Order savedOrder = orderRepository.save(order);
 
-        // Save order items
-
         for (OrderItem orderItem : orderItems) {
             orderItem.setOrder(savedOrder);
         }
 
         orderItemRepository.saveAll(orderItems);
-
-        // Return order details to frontend
 
         Map<String, Object> response = new HashMap<>();
 
@@ -181,44 +237,23 @@ public class PaymentService {
             int userId) {
 
         try {
-
-            // Find order in database
-
             Order order = orderRepository
                     .findById(razorpayOrderId)
                     .orElse(null);
 
-            if (order == null) {
+            if (order == null || order.getUserId() != userId) {
                 return false;
             }
-
-            // Check order ownership
-
-            if (order.getUserId() != userId) {
-                return false;
-            }
-
-            // Only pending orders can be verified
 
             if (order.getStatus() != OrderStatus.PENDING) {
                 return false;
             }
 
-            // Verify Razorpay signature
-
             JSONObject attributes = new JSONObject();
 
-            attributes.put(
-                    "razorpay_order_id",
-                    razorpayOrderId);
-
-            attributes.put(
-                    "razorpay_payment_id",
-                    razorpayPaymentId);
-
-            attributes.put(
-                    "razorpay_signature",
-                    razorpaySignature);
+            attributes.put("razorpay_order_id", razorpayOrderId);
+            attributes.put("razorpay_payment_id", razorpayPaymentId);
+            attributes.put("razorpay_signature", razorpaySignature);
 
             boolean signatureValid =
                     Utils.verifyPaymentSignature(
@@ -229,8 +264,6 @@ public class PaymentService {
                 return false;
             }
 
-            // Fetch payment details directly from Razorpay
-
             RazorpayClient razorpayClient =
                     new RazorpayClient(
                             razorpayKeyId,
@@ -239,56 +272,30 @@ public class PaymentService {
             Payment payment =
                     razorpayClient.payments.fetch(razorpayPaymentId);
 
-            // FIXED: Safely convert Razorpay response values
-
-            Object paymentOrderIdValue =
-                    payment.get("order_id");
-
-            Object paymentStatusValue =
-                    payment.get("status");
-
-            Object currencyValue =
-                    payment.get("currency");
+            Object paymentOrderIdValue = payment.get("order_id");
+            Object paymentStatusValue = payment.get("status");
+            Object currencyValue = payment.get("currency");
+            Object paymentAmountValue = payment.get("amount");
 
             if (paymentOrderIdValue == null ||
                     paymentStatusValue == null ||
-                    currencyValue == null) {
+                    currencyValue == null ||
+                    paymentAmountValue == null) {
                 return false;
             }
 
-            String paymentOrderId =
-                    paymentOrderIdValue.toString();
-
-            String paymentStatus =
-                    paymentStatusValue.toString();
-
-            String currency =
-                    currencyValue.toString();
-
-            // Verify order ID
-
-            if (!razorpayOrderId.equals(paymentOrderId)) {
+            if (!razorpayOrderId.equals(
+                    paymentOrderIdValue.toString())) {
                 return false;
             }
 
-            // Verify captured payment
-
-            if (!"captured".equalsIgnoreCase(paymentStatus)) {
+            if (!"captured".equalsIgnoreCase(
+                    paymentStatusValue.toString())) {
                 return false;
             }
 
-            // Verify currency
-
-            if (!"INR".equalsIgnoreCase(currency)) {
-                return false;
-            }
-
-            // Verify payment amount
-
-            Object paymentAmountValue =
-                    payment.get("amount");
-
-            if (paymentAmountValue == null) {
+            if (!"INR".equalsIgnoreCase(
+                    currencyValue.toString())) {
                 return false;
             }
 
@@ -304,17 +311,13 @@ public class PaymentService {
                 return false;
             }
 
-            // Mark order as successful
-
             order.setStatus(OrderStatus.SUCCESS);
             order.setUpdatedAt(LocalDateTime.now());
 
             orderRepository.save(order);
 
-            // Remove purchased products from user's cart
-
+            // Remove only products included in this paid order.
             for (OrderItem item : order.getOrderItems()) {
-
                 cartRepository.deleteCartItem(
                         userId,
                         item.getProductId());
@@ -323,12 +326,10 @@ public class PaymentService {
             return true;
 
         } catch (Exception e) {
-
             logger.error(
                     "Payment verification failed for order {}",
                     razorpayOrderId,
                     e);
-
             return false;
         }
     }

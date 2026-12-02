@@ -1,4 +1,39 @@
-const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:9090";
+
+const API_URL =
+    `${import.meta.env.VITE_API_BASE_URL || "http://localhost:9090"}/admin/products`;
+
+// =====================================================
+// COMMON RESPONSE HANDLER
+// =====================================================
+
+const handleResponse = async (response, defaultMessage) => {
+
+    const responseText = await response.text();
+
+    let data = null;
+
+    if (responseText) {
+        try {
+            data = JSON.parse(responseText);
+        } catch {
+            data = responseText;
+        }
+    }
+
+    if (!response.ok) {
+
+        const errorMessage =
+            typeof data === "string"
+                ? data
+                : data?.error ||
+                  data?.message ||
+                  defaultMessage;
+
+        throw new Error(errorMessage);
+    }
+
+    return data;
+};
 
 // =====================================================
 // GET PRODUCT BY ID
@@ -7,26 +42,18 @@ const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:9090";
 export const getProductById = async (productId) => {
 
     const response = await fetch(
-        `${API_URL}/admin/products/${productId}`,
+        `${API_URL}/${productId}`,
         {
             method: "GET",
             credentials: "include"
         }
     );
 
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            typeof data === "string"
-                ? data
-                : data.error || "Product not found"
-        );
-    }
-
-    return data;
+    return handleResponse(
+        response,
+        "Product not found"
+    );
 };
-
 
 // =====================================================
 // ADD PRODUCT
@@ -35,7 +62,7 @@ export const getProductById = async (productId) => {
 export const addProduct = async (productData) => {
 
     const response = await fetch(
-        `${API_URL}/admin/products/add`,
+        `${API_URL}/add`,
         {
             method: "POST",
 
@@ -49,19 +76,11 @@ export const addProduct = async (productData) => {
         }
     );
 
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            typeof data === "string"
-                ? data
-                : data.error || "Failed to add product"
-        );
-    }
-
-    return data;
+    return handleResponse(
+        response,
+        "Failed to add product"
+    );
 };
-
 
 // =====================================================
 // UPDATE PRODUCT
@@ -73,7 +92,7 @@ export const updateProduct = async (
 ) => {
 
     const response = await fetch(
-        `${API_URL}/admin/products/${productId}`,
+        `${API_URL}/${productId}`,
         {
             method: "PUT",
 
@@ -87,19 +106,11 @@ export const updateProduct = async (
         }
     );
 
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            typeof data === "string"
-                ? data
-                : data.error || "Failed to update product"
-        );
-    }
-
-    return data;
+    return handleResponse(
+        response,
+        "Failed to update product"
+    );
 };
-
 
 // =====================================================
 // DELETE PRODUCT
@@ -108,22 +119,15 @@ export const updateProduct = async (
 export const deleteProduct = async (productId) => {
 
     const response = await fetch(
-        `${API_URL}/admin/products/${productId}`,
+        `${API_URL}/${productId}`,
         {
             method: "DELETE",
             credentials: "include"
         }
     );
 
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            typeof data === "string"
-                ? data
-                : data.error || "Failed to delete product"
-        );
-    }
-
-    return data;
+    return handleResponse(
+        response,
+        "Failed to delete product"
+    );
 };

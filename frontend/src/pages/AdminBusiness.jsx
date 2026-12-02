@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import {
@@ -11,6 +12,46 @@ import CustomModal from "../components/CustomModal";
 
 import "./AdminBusiness.css";
 
+// =====================================================
+// DATE HELPERS
+// =====================================================
+
+const today = new Date();
+
+const CURRENT_YEAR = today.getFullYear();
+const CURRENT_MONTH = today.getMonth() + 1;
+
+const getLocalDate = () => {
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+};
+
+const TODAY = getLocalDate();
+
+const formatCurrency = (amount) => {
+    return `₹ ${Number(amount ?? 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    })}`;
+};
+
+const MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+];
 
 function AdminBusiness() {
 
@@ -26,290 +67,407 @@ function AdminBusiness() {
 
     const [modalType, setModalType] = useState("");
 
-    const [selectedDate, setSelectedDate] = useState("");
+    const [selectedDate, setSelectedDate] = useState(TODAY);
 
-    const [selectedMonth, setSelectedMonth] = useState(
-        new Date().getMonth() + 1
+    const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
+
+    const [selectedYear, setSelectedYear] = useState(CURRENT_YEAR);
+
+    // Only current and past years are available
+    const availableYears = Array.from(
+        { length: CURRENT_YEAR - 1999 },
+        (_, index) => CURRENT_YEAR - index
     );
 
-    const [selectedYear, setSelectedYear] = useState(
-        new Date().getFullYear()
+    // Future months are hidden when current year is selected
+    const availableMonths = MONTHS.slice(
+        0,
+        Number(selectedYear) === CURRENT_YEAR
+            ? CURRENT_MONTH
+            : 12
     );
-
 
     // =====================================================
-    // OPEN REPORT MODAL
+    // OPEN MODAL
     // =====================================================
 
     const openModal = (type) => {
-
-        // IMPORTANT:
-        // Remove previous report immediately
-        setBusiness(null);
-
-        setReportType("");
-
         setError("");
-
         setModalType(type);
-
         setModalOpen(true);
     };
-
 
     // =====================================================
     // CLOSE MODAL
     // =====================================================
 
     const closeModal = () => {
-
         setModalOpen(false);
-
         setModalType("");
-
     };
 
+    // =====================================================
+    // RUN REPORT
+    // =====================================================
+
+    const runReport = async (apiCall, type) => {
+        try {
+            setLoading(true);
+            setError("");
+            setBusiness(null);
+            setReportType("");
+
+            const data = await apiCall();
+
+            setBusiness(data);
+            setReportType(type);
+
+            closeModal();
+
+        } catch (err) {
+            console.error(`${type} business error:`, err);
+
+            setError(
+                err.message || "Unable to load business report"
+            );
+
+        } finally {
+            setLoading(false);
+        }
+    };
 
     // =====================================================
     // DAILY BUSINESS
     // =====================================================
 
-    const handleDailyBusiness = async () => {
+    const handleDailyBusiness = () => {
 
         if (!selectedDate) {
-
             setError("Please select a date");
-
             return;
         }
 
-
-        try {
-
-            setLoading(true);
-
-            setError("");
-
-            const data =
-                await getDailyBusiness(
-                    selectedDate
-                );
-
-
-            setBusiness(data);
-
-            setReportType("daily");
-
-            closeModal();
-
-        } catch (err) {
-
-            console.error(
-                "Daily business error:",
-                err
-            );
-
-            setError(
-                err.message ||
-                "Unable to load daily business"
-            );
-
-        } finally {
-
-            setLoading(false);
+        if (selectedDate > TODAY) {
+            setError("Future dates are not allowed");
+            return;
         }
-    };
 
+        runReport(
+            () => getDailyBusiness(selectedDate),
+            "daily"
+        );
+    };
 
     // =====================================================
     // MONTHLY BUSINESS
     // =====================================================
 
-    const handleMonthlyBusiness = async () => {
+    const handleMonthlyBusiness = () => {
 
-        if (!selectedMonth || !selectedYear) {
+        const month = Number(selectedMonth);
+        const year = Number(selectedYear);
 
-            setError(
-                "Please select month and year"
-            );
-
+        if (!month || !year) {
+            setError("Please select month and year");
             return;
         }
 
-
-        try {
-
-            setLoading(true);
-
-            setError("");
-
-            const data =
-                await getMonthlyBusiness(
-                    Number(selectedMonth),
-                    Number(selectedYear)
-                );
-
-
-            setBusiness(data);
-
-            setReportType("monthly");
-
-            closeModal();
-
-        } catch (err) {
-
-            console.error(
-                "Monthly business error:",
-                err
-            );
-
-            setError(
-                err.message ||
-                "Unable to load monthly business"
-            );
-
-        } finally {
-
-            setLoading(false);
+        if (
+            year > CURRENT_YEAR ||
+            (year === CURRENT_YEAR && month > CURRENT_MONTH)
+        ) {
+            setError("Future months are not allowed");
+            return;
         }
-    };
 
+        runReport(
+            () => getMonthlyBusiness(month, year),
+            "monthly"
+        );
+    };
 
     // =====================================================
     // YEARLY BUSINESS
     // =====================================================
 
-    const handleYearlyBusiness = async () => {
+    const handleYearlyBusiness = () => {
 
-        if (!selectedYear) {
+        const year = Number(selectedYear);
 
-            setError(
-                "Please enter a year"
-            );
-
+        if (!year || year > CURRENT_YEAR) {
+            setError("Future years are not allowed");
             return;
         }
 
-
-        try {
-
-            setLoading(true);
-
-            setError("");
-
-            const data =
-                await getYearlyBusiness(
-                    Number(selectedYear)
-                );
-
-
-            setBusiness(data);
-
-            setReportType("yearly");
-
-            closeModal();
-
-        } catch (err) {
-
-            console.error(
-                "Yearly business error:",
-                err
-            );
-
-            setError(
-                err.message ||
-                "Unable to load yearly business"
-            );
-
-        } finally {
-
-            setLoading(false);
-        }
+        runReport(
+            () => getYearlyBusiness(year),
+            "yearly"
+        );
     };
-
 
     // =====================================================
     // OVERALL BUSINESS
     // =====================================================
 
-    const handleOverallBusiness = async () => {
+    const handleOverallBusiness = () => {
 
-        // Clear previous report
-        setBusiness(null);
-
-        setReportType("");
-
-        setError("");
-
-
-        try {
-
-            setLoading(true);
-
-            const data =
-                await getOverallBusiness();
-
-
-            setBusiness(data);
-
-            setReportType("overall");
-
-        } catch (err) {
-
-            console.error(
-                "Overall business error:",
-                err
-            );
-
-            setError(
-                err.message ||
-                "Unable to load overall business"
-            );
-
-        } finally {
-
-            setLoading(false);
-        }
+        runReport(
+            getOverallBusiness,
+            "overall"
+        );
     };
 
-
     // =====================================================
-    // LOADING
+    // CATEGORY SALES
     // =====================================================
 
-    if (loading) {
+    const renderCategorySales = (title, categorySales, emptyMessage) => {
+
+        const entries = Object.entries(categorySales || {});
 
         return (
+            <div className="business-section">
 
-            <div className="admin-business">
+                <h2>{title}</h2>
 
-                <div className="business-loading">
+                {entries.length > 0 ? (
 
-                    Loading report...
+                    <div className="business-list">
 
-                </div>
+                        {entries.map(([category, quantity]) => (
+
+                            <div
+                                className="business-row"
+                                key={category}
+                            >
+                                <span>{category}</span>
+
+                                <strong>{quantity}</strong>
+                            </div>
+
+                        ))}
+
+                    </div>
+
+                ) : (
+
+                    <div className="no-business">
+                        {emptyMessage}
+                    </div>
+
+                )}
 
             </div>
         );
-    }
+    };
 
+    // =====================================================
+    // SUMMARY CARD
+    // =====================================================
+
+    const renderSummaryCard = (label, amount) => (
+        <div className="business-summary-card">
+
+            <span>{label}</span>
+
+            <h2>{formatCurrency(amount)}</h2>
+
+        </div>
+    );
+
+    // =====================================================
+    // REPORT DETAILS
+    // =====================================================
+
+    const renderDetail = (label, value) => (
+        <div className="business-row" key={label}>
+
+            <span>{label}</span>
+
+            <strong>{value}</strong>
+
+        </div>
+    );
+
+    // =====================================================
+    // REPORT CONTENT
+    // =====================================================
+
+    const renderReport = () => {
+
+        if (!business || !reportType) {
+            return null;
+        }
+
+        let heading = "";
+        let subtitle = "";
+        let revenueLabel = "";
+        let revenue = 0;
+        let details = [];
+        let categoryTitle = "";
+        let emptyMessage = "";
+
+        switch (reportType) {
+
+            case "daily":
+
+                heading = "Daily Business Report";
+                subtitle = `Date: ${selectedDate}`;
+                revenueLabel = "Daily Revenue";
+                revenue = business.totalRevenue;
+                details = [
+                    ["Date", selectedDate],
+                    ["Daily Revenue", formatCurrency(business.totalRevenue)]
+                ];
+                categoryTitle = "Daily Category Sales";
+                emptyMessage = "No sales for this date.";
+
+                break;
+
+            case "monthly":
+
+                heading = "Monthly Business Report";
+                subtitle = `${MONTHS[selectedMonth - 1]} ${selectedYear}`;
+                revenueLabel = "Monthly Revenue";
+                revenue = business.totalRevenue;
+                details = [
+                    ["Month", MONTHS[selectedMonth - 1]],
+                    ["Year", selectedYear],
+                    ["Monthly Revenue", formatCurrency(business.totalRevenue)]
+                ];
+                categoryTitle = "Monthly Category Sales";
+                emptyMessage = "No sales for this month.";
+
+                break;
+
+            case "yearly":
+
+                heading = "Yearly Business Report";
+                subtitle = `Year: ${selectedYear}`;
+                revenueLabel = "Yearly Revenue";
+                revenue = business.totalRevenue;
+                details = [
+                    ["Year", selectedYear],
+                    ["Yearly Revenue", formatCurrency(business.totalRevenue)]
+                ];
+                categoryTitle = "Yearly Category Sales";
+                emptyMessage = "No sales for this year.";
+
+                break;
+
+            case "overall":
+
+                heading = "Overall Business Report";
+                subtitle = "Complete business performance";
+                categoryTitle = "Overall Category Sales";
+                emptyMessage = "No overall sales available.";
+
+                break;
+
+            default:
+                return null;
+        }
+
+        return (
+            <div className="report-container">
+
+                <div className="report-heading">
+
+                    <h2>{heading}</h2>
+
+                    <p>{subtitle}</p>
+
+                </div>
+
+                <div className="business-summary">
+
+                    {reportType === "overall" ? (
+
+                        <>
+                            {renderSummaryCard(
+                                "Total Business",
+                                business.totalBusiness
+                            )}
+
+                            {renderSummaryCard(
+                                "Total Revenue",
+                                business.totalRevenue
+                            )}
+                        </>
+
+                    ) : (
+
+                        renderSummaryCard(
+                            revenueLabel,
+                            revenue
+                        )
+
+                    )}
+
+                </div>
+
+                <div className="business-section">
+
+                    <h2>
+                        {reportType === "overall"
+                            ? "Overall Details"
+                            : `${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Details`
+                        }
+                    </h2>
+
+                    <div className="business-list">
+
+                        {reportType === "overall" ? (
+
+                            <>
+                                {renderDetail(
+                                    "Total Business",
+                                    formatCurrency(business.totalBusiness)
+                                )}
+
+                                {renderDetail(
+                                    "Total Revenue",
+                                    formatCurrency(business.totalRevenue)
+                                )}
+                            </>
+
+                        ) : (
+
+                            details.map(([label, value]) =>
+                                renderDetail(label, value)
+                            )
+
+                        )}
+
+                    </div>
+
+                </div>
+
+                {renderCategorySales(
+                    categoryTitle,
+                    business.categorySales,
+                    emptyMessage
+                )}
+
+            </div>
+        );
+    };
+
+    // =====================================================
+    // UI
+    // =====================================================
 
     return (
 
         <div className="admin-business">
 
-
-            {/* =================================================
-                HEADER
-            ================================================= */}
+            {/* HEADER */}
 
             <div className="business-page-header">
 
                 <div>
 
-                    <h2>
-                        Business Overview
-                    </h2>
+                    <h2>Business Overview</h2>
 
                     <p>
                         Monitor your ShopSphere business performance
@@ -319,803 +477,111 @@ function AdminBusiness() {
 
             </div>
 
-
-            {/* =================================================
-                ERROR
-            ================================================= */}
+            {/* ERROR */}
 
             {error && (
 
                 <div className="business-error">
-
                     {error}
-
                 </div>
+
             )}
 
-
-            {/* =================================================
-                REPORT BUTTONS
-            ================================================= */}
+            {/* REPORT BUTTONS */}
 
             <div className="business-filter-buttons">
 
                 <button
-                    className={
-                        reportType === "daily"
-                            ? "active"
-                            : ""
-                    }
-                    onClick={() =>
-                        openModal("daily")
-                    }
+                    className={reportType === "daily" ? "active" : ""}
+                    onClick={() => openModal("daily")}
+                    disabled={loading}
                 >
                     Daily
                 </button>
 
-
                 <button
-                    className={
-                        reportType === "monthly"
-                            ? "active"
-                            : ""
-                    }
-                    onClick={() =>
-                        openModal("monthly")
-                    }
+                    className={reportType === "monthly" ? "active" : ""}
+                    onClick={() => openModal("monthly")}
+                    disabled={loading}
                 >
                     Monthly
                 </button>
 
-
                 <button
-                    className={
-                        reportType === "yearly"
-                            ? "active"
-                            : ""
-                    }
-                    onClick={() =>
-                        openModal("yearly")
-                    }
+                    className={reportType === "yearly" ? "active" : ""}
+                    onClick={() => openModal("yearly")}
+                    disabled={loading}
                 >
                     Yearly
                 </button>
 
-
                 <button
-                    className={
-                        reportType === "overall"
-                            ? "active"
-                            : ""
-                    }
-                    onClick={
-                        handleOverallBusiness
-                    }
+                    className={reportType === "overall" ? "active" : ""}
+                    onClick={handleOverallBusiness}
+                    disabled={loading}
                 >
                     Overall
                 </button>
 
             </div>
 
+            {/* LOADING */}
 
-            {/* =================================================
-                NO REPORT SELECTED
-            ================================================= */}
+            {loading && (
 
-            {!business && !error && (
+                <div className="business-loading">
+                    Loading report...
+                </div>
+
+            )}
+
+            {/* EMPTY STATE */}
+
+            {!loading && !business && !error && (
 
                 <div className="empty-report">
 
-                    <h3>
-                        Select a Business Report
-                    </h3>
+                    <h3>Select a Business Report</h3>
 
                     <p>
-                        Choose Daily, Monthly, Yearly
-                        or Overall to view the report.
+                        Choose Daily, Monthly, Yearly or Overall
+                        to view the report.
                     </p>
 
                 </div>
+
             )}
 
+            {/* REPORT */}
 
-            {/* =================================================
-                DAILY REPORT
-            ================================================= */}
+            {!loading && renderReport()}
 
-            {reportType === "daily" &&
-             business && (
-
-                <div className="report-container">
-
-
-                    <div className="report-heading">
-
-                        <h2>
-                            Daily Business Report
-                        </h2>
-
-                        <p>
-                            Date: {selectedDate}
-                        </p>
-
-                    </div>
-
-
-                    {/* DAILY REVENUE */}
-
-                    <div className="business-summary">
-
-                        <div className="business-summary-card">
-
-                            <span>
-                                Daily Revenue
-                            </span>
-
-                            <h2>
-
-                                ₹{" "}
-
-                                {Number(
-                                    business.totalRevenue ?? 0
-                                ).toLocaleString(
-                                    "en-IN"
-                                )}
-
-                            </h2>
-
-                        </div>
-
-                    </div>
-
-
-                    {/* DAILY DETAILS */}
-
-                    <div className="business-section">
-
-                        <h2>
-                            Daily Details
-                        </h2>
-
-                        <div className="business-list">
-
-                            <div className="business-row">
-
-                                <span>
-                                    Date
-                                </span>
-
-                                <strong>
-                                    {selectedDate}
-                                </strong>
-
-                            </div>
-
-
-                            <div className="business-row">
-
-                                <span>
-                                    Daily Revenue
-                                </span>
-
-                                <strong>
-
-                                    ₹{" "}
-
-                                    {Number(
-                                        business.totalRevenue ?? 0
-                                    ).toLocaleString(
-                                        "en-IN"
-                                    )}
-
-                                </strong>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    {/* DAILY CATEGORY SALES */}
-
-                    <div className="business-section">
-
-                        <h2>
-                            Daily Category Sales
-                        </h2>
-
-                        {business.categorySales &&
-                         Object.keys(
-                             business.categorySales
-                         ).length > 0 ? (
-
-                            <div className="business-list">
-
-                                {Object.entries(
-                                    business.categorySales
-                                ).map(
-                                    ([category, quantity]) => (
-
-                                        <div
-                                            className="business-row"
-                                            key={category}
-                                        >
-
-                                            <span>
-                                                {category}
-                                            </span>
-
-                                            <strong>
-                                                {quantity}
-                                            </strong>
-
-                                        </div>
-
-                                    )
-                                )}
-
-                            </div>
-
-                        ) : (
-
-                            <div className="no-business">
-
-                                No sales for this date.
-
-                            </div>
-
-                        )}
-
-                    </div>
-
-                </div>
-            )}
-
-
-            {/* =================================================
-                MONTHLY REPORT
-            ================================================= */}
-
-            {reportType === "monthly" &&
-             business && (
-
-                <div className="report-container">
-
-
-                    <div className="report-heading">
-
-                        <h2>
-                            Monthly Business Report
-                        </h2>
-
-                        <p>
-                            Month: {selectedMonth} / {selectedYear}
-                        </p>
-
-                    </div>
-
-
-                    {/* MONTHLY REVENUE */}
-
-                    <div className="business-summary">
-
-                        <div className="business-summary-card">
-
-                            <span>
-                                Monthly Revenue
-                            </span>
-
-                            <h2>
-
-                                ₹{" "}
-
-                                {Number(
-                                    business.totalRevenue ?? 0
-                                ).toLocaleString(
-                                    "en-IN"
-                                )}
-
-                            </h2>
-
-                        </div>
-
-                    </div>
-
-
-                    {/* MONTHLY DETAILS */}
-
-                    <div className="business-section">
-
-                        <h2>
-                            Monthly Details
-                        </h2>
-
-                        <div className="business-list">
-
-                            <div className="business-row">
-
-                                <span>
-                                    Month
-                                </span>
-
-                                <strong>
-                                    {selectedMonth}
-                                </strong>
-
-                            </div>
-
-
-                            <div className="business-row">
-
-                                <span>
-                                    Year
-                                </span>
-
-                                <strong>
-                                    {selectedYear}
-                                </strong>
-
-                            </div>
-
-
-                            <div className="business-row">
-
-                                <span>
-                                    Monthly Revenue
-                                </span>
-
-                                <strong>
-
-                                    ₹{" "}
-
-                                    {Number(
-                                        business.totalRevenue ?? 0
-                                    ).toLocaleString(
-                                        "en-IN"
-                                    )}
-
-                                </strong>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    {/* MONTHLY CATEGORY SALES */}
-
-                    <div className="business-section">
-
-                        <h2>
-                            Monthly Category Sales
-                        </h2>
-
-                        {business.categorySales &&
-                         Object.keys(
-                             business.categorySales
-                         ).length > 0 ? (
-
-                            <div className="business-list">
-
-                                {Object.entries(
-                                    business.categorySales
-                                ).map(
-                                    ([category, quantity]) => (
-
-                                        <div
-                                            className="business-row"
-                                            key={category}
-                                        >
-
-                                            <span>
-                                                {category}
-                                            </span>
-
-                                            <strong>
-                                                {quantity}
-                                            </strong>
-
-                                        </div>
-
-                                    )
-                                )}
-
-                            </div>
-
-                        ) : (
-
-                            <div className="no-business">
-
-                                No sales for this month.
-
-                            </div>
-
-                        )}
-
-                    </div>
-
-                </div>
-            )}
-
-
-            {/* =================================================
-                YEARLY REPORT
-            ================================================= */}
-
-            {reportType === "yearly" &&
-             business && (
-
-                <div className="report-container">
-
-
-                    <div className="report-heading">
-
-                        <h2>
-                            Yearly Business Report
-                        </h2>
-
-                        <p>
-                            Year: {selectedYear}
-                        </p>
-
-                    </div>
-
-
-                    {/* YEARLY REVENUE */}
-
-                    <div className="business-summary">
-
-                        <div className="business-summary-card">
-
-                            <span>
-                                Yearly Revenue
-                            </span>
-
-                            <h2>
-
-                                ₹{" "}
-
-                                {Number(
-                                    business.totalRevenue ?? 0
-                                ).toLocaleString(
-                                    "en-IN"
-                                )}
-
-                            </h2>
-
-                        </div>
-
-                    </div>
-
-
-                    {/* YEARLY DETAILS */}
-
-                    <div className="business-section">
-
-                        <h2>
-                            Yearly Details
-                        </h2>
-
-                        <div className="business-list">
-
-                            <div className="business-row">
-
-                                <span>
-                                    Year
-                                </span>
-
-                                <strong>
-                                    {selectedYear}
-                                </strong>
-
-                            </div>
-
-
-                            <div className="business-row">
-
-                                <span>
-                                    Yearly Revenue
-                                </span>
-
-                                <strong>
-
-                                    ₹{" "}
-
-                                    {Number(
-                                        business.totalRevenue ?? 0
-                                    ).toLocaleString(
-                                        "en-IN"
-                                    )}
-
-                                </strong>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    {/* YEARLY CATEGORY SALES */}
-
-                    <div className="business-section">
-
-                        <h2>
-                            Yearly Category Sales
-                        </h2>
-
-                        {business.categorySales &&
-                         Object.keys(
-                             business.categorySales
-                         ).length > 0 ? (
-
-                            <div className="business-list">
-
-                                {Object.entries(
-                                    business.categorySales
-                                ).map(
-                                    ([category, quantity]) => (
-
-                                        <div
-                                            className="business-row"
-                                            key={category}
-                                        >
-
-                                            <span>
-                                                {category}
-                                            </span>
-
-                                            <strong>
-                                                {quantity}
-                                            </strong>
-
-                                        </div>
-
-                                    )
-                                )}
-
-                            </div>
-
-                        ) : (
-
-                            <div className="no-business">
-
-                                No sales for this year.
-
-                            </div>
-
-                        )}
-
-                    </div>
-
-                </div>
-            )}
-
-
-            {/* =================================================
-                OVERALL REPORT
-            ================================================= */}
-
-            {reportType === "overall" &&
-             business && (
-
-                <div className="report-container">
-
-
-                    <div className="report-heading">
-
-                        <h2>
-                            Overall Business Report
-                        </h2>
-
-                        <p>
-                            Complete business performance
-                        </p>
-
-                    </div>
-
-
-                    {/* OVERALL SUMMARY */}
-
-                    <div className="business-summary">
-
-
-                        {/* TOTAL BUSINESS */}
-
-                        <div className="business-summary-card">
-
-                            <span>
-                                Total Business
-                            </span>
-
-                            <h2>
-
-                                ₹{" "}
-
-                                {Number(
-                                    business.totalBusiness ?? 0
-                                ).toLocaleString(
-                                    "en-IN"
-                                )}
-
-                            </h2>
-
-                        </div>
-
-
-                        {/* TOTAL REVENUE */}
-
-                        <div className="business-summary-card">
-
-                            <span>
-                                Total Revenue
-                            </span>
-
-                            <h2>
-
-                                ₹{" "}
-
-                                {Number(
-                                    business.totalRevenue ?? 0
-                                ).toLocaleString(
-                                    "en-IN"
-                                )}
-
-                            </h2>
-
-                        </div>
-
-                    </div>
-
-
-                    {/* OVERALL DETAILS */}
-
-                    <div className="business-section">
-
-                        <h2>
-                            Overall Details
-                        </h2>
-
-                        <div className="business-list">
-
-                            <div className="business-row">
-
-                                <span>
-                                    Total Business
-                                </span>
-
-                                <strong>
-
-                                    ₹{" "}
-
-                                    {Number(
-                                        business.totalBusiness ?? 0
-                                    ).toLocaleString(
-                                        "en-IN"
-                                    )}
-
-                                </strong>
-
-                            </div>
-
-
-                            <div className="business-row">
-
-                                <span>
-                                    Total Revenue
-                                </span>
-
-                                <strong>
-
-                                    ₹{" "}
-
-                                    {Number(
-                                        business.totalRevenue ?? 0
-                                    ).toLocaleString(
-                                        "en-IN"
-                                    )}
-
-                                </strong>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    {/* OVERALL CATEGORY SALES */}
-
-                    <div className="business-section">
-
-                        <h2>
-                            Overall Category Sales
-                        </h2>
-
-                        {business.categorySales &&
-                         Object.keys(
-                             business.categorySales
-                         ).length > 0 ? (
-
-                            <div className="business-list">
-
-                                {Object.entries(
-                                    business.categorySales
-                                ).map(
-                                    ([category, quantity]) => (
-
-                                        <div
-                                            className="business-row"
-                                            key={category}
-                                        >
-
-                                            <span>
-                                                {category}
-                                            </span>
-
-                                            <strong>
-                                                {quantity}
-                                            </strong>
-
-                                        </div>
-
-                                    )
-                                )}
-
-                            </div>
-
-                        ) : (
-
-                            <div className="no-business">
-
-                                No overall sales available.
-
-                            </div>
-
-                        )}
-
-                    </div>
-
-                </div>
-            )}
-
-
-            {/* =================================================
+            {/* =====================================================
                 DAILY MODAL
-            ================================================= */}
+            ===================================================== */}
 
             <CustomModal
-                isOpen={
-                    modalOpen &&
-                    modalType === "daily"
-                }
+                isOpen={modalOpen && modalType === "daily"}
                 onClose={closeModal}
                 title="Daily Business"
             >
 
                 <div className="modal-form">
 
-                    <label>
-                        Select Date
-                    </label>
+                    <label>Select Date</label>
 
                     <input
                         type="date"
                         value={selectedDate}
+                        max={TODAY}
                         onChange={(e) =>
-                            setSelectedDate(
-                                e.target.value
-                            )
+                            setSelectedDate(e.target.value)
                         }
                     />
 
-
                     <button
-                        onClick={
-                            handleDailyBusiness
-                        }
+                        onClick={handleDailyBusiness}
+                        disabled={!selectedDate || selectedDate > TODAY}
                     >
                         Get Daily Report
                     </button>
@@ -1124,106 +590,71 @@ function AdminBusiness() {
 
             </CustomModal>
 
-
-            {/* =================================================
+            {/* =====================================================
                 MONTHLY MODAL
-            ================================================= */}
+            ===================================================== */}
 
             <CustomModal
-                isOpen={
-                    modalOpen &&
-                    modalType === "monthly"
-                }
+                isOpen={modalOpen && modalType === "monthly"}
                 onClose={closeModal}
                 title="Monthly Business"
             >
 
                 <div className="modal-form">
 
-                    <label>
-                        Select Month
-                    </label>
+                    <label>Select Month</label>
 
                     <select
                         value={selectedMonth}
                         onChange={(e) =>
-                            setSelectedMonth(
-                                Number(e.target.value)
-                            )
+                            setSelectedMonth(Number(e.target.value))
                         }
                     >
 
-                        <option value={1}>
-                            January
-                        </option>
+                        {availableMonths.map((month, index) => (
 
-                        <option value={2}>
-                            February
-                        </option>
+                            <option
+                                key={month}
+                                value={index + 1}
+                            >
+                                {month}
+                            </option>
 
-                        <option value={3}>
-                            March
-                        </option>
-
-                        <option value={4}>
-                            April
-                        </option>
-
-                        <option value={5}>
-                            May
-                        </option>
-
-                        <option value={6}>
-                            June
-                        </option>
-
-                        <option value={7}>
-                            July
-                        </option>
-
-                        <option value={8}>
-                            August
-                        </option>
-
-                        <option value={9}>
-                            September
-                        </option>
-
-                        <option value={10}>
-                            October
-                        </option>
-
-                        <option value={11}>
-                            November
-                        </option>
-
-                        <option value={12}>
-                            December
-                        </option>
+                        ))}
 
                     </select>
 
+                    <label>Select Year</label>
 
-                    <label>
-                        Select Year
-                    </label>
-
-                    <input
-                        type="number"
+                    <select
                         value={selectedYear}
-                        onChange={(e) =>
-                            setSelectedYear(
-                                Number(e.target.value)
-                            )
-                        }
-                    />
+                        onChange={(e) => {
 
+                            const year = Number(e.target.value);
 
-                    <button
-                        onClick={
-                            handleMonthlyBusiness
-                        }
+                            setSelectedYear(year);
+
+                            if (
+                                year === CURRENT_YEAR &&
+                                selectedMonth > CURRENT_MONTH
+                            ) {
+                                setSelectedMonth(CURRENT_MONTH);
+                            }
+
+                        }}
                     >
+
+                        {availableYears.map((year) => (
+
+                            <option key={year} value={year}>
+                                {year}
+                            </option>
+
+                        ))}
+
+                    </select>
+
+                    <button onClick={handleMonthlyBusiness}>
                         Get Monthly Report
                     </button>
 
@@ -1231,42 +662,38 @@ function AdminBusiness() {
 
             </CustomModal>
 
-
-            {/* =================================================
+            {/* =====================================================
                 YEARLY MODAL
-            ================================================= */}
+            ===================================================== */}
 
             <CustomModal
-                isOpen={
-                    modalOpen &&
-                    modalType === "yearly"
-                }
+                isOpen={modalOpen && modalType === "yearly"}
                 onClose={closeModal}
                 title="Yearly Business"
             >
 
                 <div className="modal-form">
 
-                    <label>
-                        Enter Year
-                    </label>
+                    <label>Select Year</label>
 
-                    <input
-                        type="number"
+                    <select
                         value={selectedYear}
                         onChange={(e) =>
-                            setSelectedYear(
-                                Number(e.target.value)
-                            )
-                        }
-                    />
-
-
-                    <button
-                        onClick={
-                            handleYearlyBusiness
+                            setSelectedYear(Number(e.target.value))
                         }
                     >
+
+                        {availableYears.map((year) => (
+
+                            <option key={year} value={year}>
+                                {year}
+                            </option>
+
+                        ))}
+
+                    </select>
+
+                    <button onClick={handleYearlyBusiness}>
                         Get Yearly Report
                     </button>
 
@@ -1277,6 +704,5 @@ function AdminBusiness() {
         </div>
     );
 }
-
 
 export default AdminBusiness;
